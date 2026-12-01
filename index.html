@@ -1,0 +1,1334 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1C1F22">
+<meta name="description" content="Vatímetre: perfil força-velocitat-potència i potència de cada repetició amb la càmera del mòbil.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vatímetre">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<title>Vatímetre</title>
+<style>
+/* ===== Marca Vatímetre =====
+   Colors dels discos de competició: vermell 25 kg, blau 20 kg, groc 15 kg, verd 10 kg.
+   Magnesi (fons) i goma (tinta, superfícies fosques). Tipografia: Archivo, ampla per a títols i xifres. */
+:root{
+  --magnesi:#F1F2EF; --paper:#FFFFFF; --goma:#1C1F22; --goma-2:#2B3036; --goma-3:#3A4047;
+  --tinta:#1C1F22; --mut:#5E656B; --line:#DADDD9; --line-2:#ECEEEB;
+  --d25:#D42A2F; --d20:#2257B8; --d15:#E9AE14; --d10:#2E9E5B;
+  --font:'Archivo',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --ombra:0 1px 2px rgba(28,31,34,.06),0 3px 10px rgba(28,31,34,.05);
+  --nav-h:62px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.5 var(--font);background:var(--magnesi);color:var(--tinta);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-stretch:125%;text-wrap:balance;letter-spacing:-.01em;margin:0}
+p{text-wrap:pretty}
+:focus-visible{outline:2px solid var(--d20);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* capçalera */
+.cap{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;background:var(--goma);color:var(--magnesi)}
+.marca{display:flex;align-items:center;gap:10px;font:800 21px/1 var(--font);font-stretch:125%;letter-spacing:-.02em}
+.marca svg{width:34px;height:34px;flex:none}
+.xip{margin-left:auto;min-height:44px;max-width:56vw;padding:6px 12px;border:0;border-radius:12px;background:var(--goma-2);color:var(--magnesi);text-align:right;font:700 13px/1.25 var(--font);cursor:pointer;transition-property:scale,background-color;transition-duration:.15s;transition-timing-function:ease-out}
+.xip:active{scale:.96}
+.xip span,.xip small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xip small{font-weight:400;opacity:.72}
+
+/* navegació: a baix al mòbil (abast del polze), a dalt a l'ordinador */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 -1px 0 var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:var(--nav-h);padding:6px 2px;border:0;background:none;color:var(--mut);font:600 12px var(--font);cursor:pointer;transition-property:color;transition-duration:.15s}
+nav.tabs svg{width:24px;height:24px}
+nav.tabs button[aria-selected=true]{color:var(--goma)}
+nav.tabs button[aria-selected=true]::before{content:'';position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--d25)}
+main{max-width:1080px;margin:0 auto;padding:18px 16px calc(var(--nav-h) + 36px + env(safe-area-inset-bottom,0px))}
+@media (min-width:900px){
+  nav.tabs{position:sticky;top:0;bottom:auto;display:flex;justify-content:center;gap:4px;padding:0;box-shadow:0 1px 0 var(--line)}
+  nav.tabs button{flex-direction:row;gap:8px;font-size:15px;padding:0 20px;min-height:54px}
+  nav.tabs button[aria-selected=true]::before{top:auto;bottom:0;left:16px;right:16px;border-radius:3px 3px 0 0}
+  main{padding-bottom:56px}
+}
+
+/* títols de pantalla */
+.titol{margin:2px 2px 16px}
+.titol h1{font:850 clamp(26px,6.4vw,40px)/1.05 var(--font);font-stretch:125%;letter-spacing:-.025em}
+.titol p{margin:6px 0 0;color:var(--mut);max-width:62ch}
+
+/* panells */
+.panel{background:var(--paper);border-radius:16px;padding:16px;margin:0 0 16px;box-shadow:var(--ombra)}
+.panel h2{display:flex;align-items:center;gap:10px;font:800 18px/1.2 var(--font);font-stretch:118%;margin:0 0 14px}
+.panel h3{font:750 15px/1.3 var(--font);font-stretch:110%;margin:18px 0 10px}
+.pas{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--goma);color:var(--magnesi);font:800 14px/1 var(--font);font-stretch:100%;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.camps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(136px,100%),1fr));gap:0 12px}
+
+/* formularis (16 px: l'iPhone no fa zoom en tocar) */
+label{display:block;font-size:14px;color:var(--mut);margin:0 0 12px}
+input,select,textarea{display:block;width:100%;margin-top:4px;min-height:46px;padding:10px 12px;font:16px var(--font);color:var(--tinta);background:var(--magnesi);border:1.5px solid transparent;border-radius:10px;font-variant-numeric:tabular-nums;transition-property:background-color,border-color;transition-duration:.15s}
+textarea{min-height:72px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--d20);background:var(--paper)}
+input.bad{border-color:var(--d25);background:#FFF4F4}
+input[type=range]{background:none;padding:0;min-height:44px;accent-color:var(--d15)}
+.chk{display:flex;gap:10px;align-items:center;color:var(--tinta);min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--d25)}
+
+/* botons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;margin:4px 8px 4px 0;border:0;border-radius:10px;background:var(--goma);color:#fff;font:700 15px/1.2 var(--font);text-decoration:none;cursor:pointer;transition-property:scale,background-color,opacity;transition-duration:.15s;transition-timing-function:ease-out}
+.btn:active:not(:disabled){scale:.96}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+.btn.sec{background:var(--paper);color:var(--goma);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.risc{background:transparent;color:var(--d25);box-shadow:inset 0 0 0 1.5px #EFC3C5}
+.btn.go{display:flex;width:100%;min-height:62px;margin:12px 0 0;border-radius:12px;background:var(--d25);font-size:19px;font-weight:800;font-stretch:125%}
+.btn.ico{width:44px;padding:0;flex:none}
+.btn svg{width:20px;height:20px}
+.fila-btns{display:flex;flex-wrap:wrap;align-items:center}
+
+/* lectures numèriques */
+.lectures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,46%),1fr));gap:8px;margin:12px 0}
+.lectura{background:var(--magnesi);border-radius:12px;padding:10px 12px}
+.lectura small{display:block;font-size:13px;color:var(--mut);line-height:1.3}
+.lectura b{display:block;font:800 28px/1.15 var(--font);font-stretch:115%;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:2px 0}
+.lectura.clau b{color:var(--d25)}
+
+/* disc de color (codi de càrrega per %1RM) */
+.disc{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:7px;vertical-align:-2px;background:radial-gradient(circle,var(--paper) 0 24%,var(--c) 26%)}
+
+/* taules */
+.taula{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line-2)}
+th{font-size:13px;font-weight:700;color:var(--mut)}
+th:first-child,td:first-child{text-align:left;padding-left:2px}
+tr.tot td{font-weight:800;border-top:2px solid var(--goma);border-bottom:0}
+td.eq{color:var(--mut);font-size:13px;text-align:left}
+.v-ok{background:#E3F3E9;color:#1E6B3F}.v-mig{background:#FCF1D2;color:#7A5806}.v-mal{background:#FBE3E4;color:#9B1C21}
+
+/* llistes de subjectes i sessions */
+.llista{display:grid;gap:8px;margin:0 0 8px}
+.item{display:flex;align-items:center;gap:6px;border-radius:12px;background:var(--magnesi);padding:4px 4px 4px 14px;transition-property:box-shadow;transition-duration:.15s}
+.item.on{background:var(--paper);box-shadow:inset 0 0 0 2px var(--d25)}
+.item .obre{flex:1;min-height:48px;padding:6px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.item .obre b{display:block;font-weight:700}
+.item .obre small{color:var(--mut);font-size:13px}
+.item .dada{font:800 17px var(--font);font-stretch:112%;font-variant-numeric:tabular-nums;white-space:nowrap;padding:0 6px}
+.item .dada small{font:400 12px var(--font);color:var(--mut)}
+
+/* missatges */
+.msg{padding:10px 12px;border-radius:10px;margin:8px 0;font-size:14px;line-height:1.45}
+.msg.err{background:#FBE3E4;color:#9B1C21}.msg.warn{background:#FCF1D2;color:#6E4F05}.msg.ok{background:#E3F3E9;color:#1E6B3F}.msg.info{background:#E6EDF8;color:#1B437F}
+.nota{font-size:13px;color:var(--mut);margin:8px 0 0;max-width:75ch}
+details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;list-style:none}
+details>summary::before{content:'';width:8px;height:8px;margin:0 12px 0 4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;rotate:-45deg;transition-property:rotate;transition-duration:.15s}
+details[open]>summary::before{rotate:45deg}
+details>summary::-webkit-details-marker{display:none}
+ol.guia{margin:4px 0 0;padding-left:22px}ol.guia li{margin:0 0 6px}
+
+/* gràfics */
+canvas.cv{display:block;width:100%;height:270px;border-radius:10px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line-2)}
+figure{margin:0}figcaption{font-size:13px;color:var(--mut);margin-top:6px}
+
+/* escenari de la càmera (fosc, com la goma del terra) */
+.escenari{background:var(--goma);color:var(--magnesi);border-radius:18px;padding:8px;margin:0 0 16px;box-shadow:var(--ombra)}
+.vwrap{position:relative;border-radius:10px;overflow:hidden;background:#000;aspect-ratio:16/9}
+.vwrap video{display:block;width:100%;height:100%;object-fit:contain}
+.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.buit{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:#AEB4B9;font-size:15px}
+.buit b{display:block;color:var(--magnesi);font:800 19px var(--font);font-stretch:118%;margin-bottom:4px}
+#bCount{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#fff;font:900 min(30vw,170px)/1 var(--font);font-stretch:125%;text-shadow:0 2px 24px rgba(0,0,0,.6)}
+#bCount span{animation:pols .25s ease-out}
+@keyframes pols{from{scale:.6;opacity:0}to{scale:1;opacity:1}}
+.estat{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 8px 2px;font-size:14px}
+.estat .qbar{flex:1;min-width:70px;height:6px;border-radius:3px;background:var(--goma-3);overflow:hidden}
+.estat .qbar i{display:block;height:100%;width:0;background:var(--d10);transition-property:width,background-color;transition-duration:.2s}
+.estat .fps{color:#AEB4B9;font-variant-numeric:tabular-nums}
+.directe{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 4px 4px}
+.directe div{background:var(--goma-2);border-radius:10px;padding:8px 12px}
+.directe small{display:block;color:#AEB4B9;font-size:13px}
+.directe b{display:block;font:850 40px/1.05 var(--font);font-stretch:125%;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.directe .p b{color:#FF6B6F}
+.directe .petit b{font-size:24px}
+.escenari .btn{background:var(--magnesi);color:var(--goma)}
+.escenari .btn.sec{background:var(--goma-2);color:var(--magnesi);box-shadow:none}
+.escenari .btn.go{background:var(--d25);color:#fff}
+.escenari label{color:#AEB4B9}
+.escenari .nota{color:#AEB4B9}
+.ctrl{padding:8px 4px 4px}
+.escenari .msg{margin:8px 4px}
+
+/* avís flotant */
+#toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom,0px));translate:-50% 8px;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:12px;background:var(--goma);color:#fff;font-size:14px;opacity:0;pointer-events:none;z-index:20;transition-property:opacity,translate;transition-duration:.2s;transition-timing-function:ease-out}
+#toast.on{opacity:1;translate:-50% 0}
+@media (min-width:900px){#toast{bottom:24px}}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:0s!important}}
+
+#report{display:none}
+@media print{
+  body{background:#fff}
+  body>*:not(#report){display:none!important}
+  #report{display:block!important;font-size:12px;color:#000}
+  #report .rcap{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  #report .rcap svg{width:30px;height:30px}
+  #report h1{font:800 20px var(--font);font-stretch:125%}
+  #report h2{font:750 14px var(--font);font-stretch:115%;margin:14px 0 6px}
+  #report table{font-size:11px;margin-bottom:6px}
+  #report img{width:48%;margin-right:1%}
+  .v-ok,.v-mig,.v-mal,.disc{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<!-- Logo: disc de competició amb la paràbola de potència i el punt de potència màxima -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="15" fill="#1C1F22"/>
+    <circle cx="32" cy="36" r="18" fill="none" stroke="#D42A2F" stroke-width="7"/>
+    <circle cx="32" cy="36" r="5" fill="#F1F2EF"/>
+    <path d="M9 52 Q32 -10 55 52" fill="none" stroke="#F1F2EF" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="32" cy="21" r="4.6" fill="#E9AE14" stroke="#1C1F22" stroke-width="2"/>
+  </symbol>
+</svg>
+
+<header class="cap">
+  <div class="marca"><svg aria-hidden="true"><use href="#logo"/></svg>Vatímetre</div>
+  <button class="xip" id="xip" title="Canvia de subjecte o de sessió"><span id="xipNom">—</span><small id="xipSes">—</small></button>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Seccions">
+  <button role="tab" data-tab="subjectes" aria-selected="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.6-3.8 3.5-6.2 7.2-6.2s6.6 2.4 7.2 6.2"/></svg>Subjectes</button>
+  <button role="tab" data-tab="perfil">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 20 Q12 -4 21 20"/><circle cx="12" cy="8" r="1.8" fill="currentColor"/><path d="M3 21h18" opacity=".5"/></svg>Perfil</button>
+  <button role="tab" data-tab="camera">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="2.8" y="6.8" width="18.4" height="13" rx="3"/><circle cx="12" cy="13.3" r="3.6"/><path d="M8.3 6.8 9.8 4.4h4.4l1.5 2.4"/></svg>Càmera</button>
+  <button role="tab" data-tab="validacio">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 7h14"/><path d="M5 7 2.5 13a2.5 2.5 0 0 0 5 0L5 7ZM19 7l-2.5 6a2.5 2.5 0 0 0 5 0L19 7Z"/></svg>Validació</button>
+</nav>
+
+<main>
+<!-- ===================== SUBJECTES ===================== -->
+<section id="tab-subjectes" class="tab">
+  <div class="titol"><h1>Subjectes i sessions</h1><p>Cada sessió guarda el test de 1RM, el perfil i els blocs gravats amb la càmera.</p></div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>Subjectes</h2>
+      <div id="sLlista" class="llista"></div>
+      <button id="sNou" class="btn">Afegir subjecte</button>
+    </div>
+    <div class="panel">
+      <h2>Fitxa</h2>
+      <label>Nom <input id="sNom" autocomplete="off"></label>
+      <div class="camps">
+        <label>Pes corporal (kg) <input id="sPes" inputmode="decimal"></label>
+        <label>Edat (anys) <input id="sEdat" inputmode="numeric"></label>
+      </div>
+      <label>Notes <textarea id="sNotes" rows="2"></textarea></label>
+      <button id="sDel" class="btn risc">Eliminar subjecte</button>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Sessions</h2>
+    <div id="ssLlista" class="llista"></div>
+    <button id="ssNou" class="btn">Nova sessió</button>
+    <h3>Sessió oberta</h3>
+    <div class="camps">
+      <label>Data <input type="date" id="ssData"></label>
+      <label>Exercici <select id="ssEx"></select></label>
+    </div>
+    <label>Observacions <textarea id="ssObs" rows="2"></textarea></label>
+  </div>
+  <div class="panel">
+    <h2>Evolució del perfil</h2>
+    <canvas id="cvHist" class="cv"></canvas>
+    <div class="taula" id="histTaula" style="margin-top:10px"></div>
+  </div>
+  <div class="panel">
+    <h2>Dades</h2>
+    <div class="fila-btns">
+      <button id="dEx" class="btn">Carregar exemple de validació</button>
+      <button id="dJson" class="btn sec">Exportar JSON</button>
+      <label class="btn sec" style="margin:4px 8px 4px 0">Importar JSON<input type="file" id="dImp" accept="application/json,.json" hidden></label>
+      <button id="dCsv" class="btn sec">Exportar CSV</button>
+    </div>
+    <p class="nota">Les dades es desen en aquest navegador i no surten del dispositiu. Exporta un JSON per passar-les a un altre mòbil o abans d'esborrar les dades del navegador.</p>
+  </div>
+</section>
+
+<!-- ===================== PERFIL ===================== -->
+<section id="tab-perfil" class="tab" hidden>
+  <div class="titol"><h1>Perfil força-velocitat-potència</h1><p>A partir del test de repeticions fins a la fallida i de les repeticions fetes en 5 segons, com l'Excel del campus.</p></div>
+  <div id="aTest"></div>
+  <div class="panel">
+    <h2><span class="pas">1</span>Estimació del 1RM</h2>
+    <div class="camps">
+      <label>Exercici <select id="aEx"></select></label>
+      <label>Pes aixecat (kg) <input id="aP" inputmode="decimal" placeholder="110"></label>
+      <label>Repeticions fins a la fallida <input id="aR" inputmode="decimal" placeholder="màxim 6"></label>
+    </div>
+    <div id="aMsg1"></div>
+    <div id="aRmKpi"></div>
+    <div class="grid2"><div class="taula" id="a1rm"></div><div class="taula" id="aPct"></div></div>
+  </div>
+  <div class="panel">
+    <h2><span class="pas">2</span>Test de potència</h2>
+    <div class="camps">
+      <label>Amplitud del moviment (m) <input id="aD" inputmode="decimal"></label>
+      <label>Durada del bloc (s) <input id="aDur" inputmode="decimal"></label>
+    </div>
+    <div class="taula"><table><thead><tr><th>Càrrega</th><th>%1RM</th><th>Reps fetes en el bloc</th></tr></thead><tbody id="aPtsIn"></tbody></table></div>
+    <div id="aMsg2"></div>
+    <div class="taula" id="aPts" style="margin-top:8px"></div>
+    <p class="nota">Càrrega = %1RM × 1RM. Vm = reps × D × 2 / temps. W = càrrega × D × 9,8. Wtotal = reps × W. P = Wtotal / temps. Només es compta el treball de la pujada (fase concèntrica).</p>
+  </div>
+  <div class="panel">
+    <h2><span class="pas">3</span>Perfil</h2>
+    <div id="aPerfil"></div>
+    <div class="grid2">
+      <figure><canvas id="cvPV" class="cv"></canvas><figcaption>Potència segons la velocitat (paràbola de mínims quadrats)</figcaption></figure>
+      <figure><canvas id="cvLV" class="cv"></canvas><figcaption>Càrrega segons la velocitat (recta de mínims quadrats)</figcaption></figure>
+    </div>
+    <details style="margin-top:12px">
+      <summary>Coeficients escrits a mà (com l'Excel original)</summary>
+      <label class="chk"><input type="checkbox" id="aMan"> Calcula també amb aquests coeficients</label>
+      <div class="camps">
+        <label>a (x²) <input id="aMa" inputmode="decimal"></label>
+        <label>b (x) <input id="aMb" inputmode="decimal"></label>
+        <label>c (independent) <input id="aMc" inputmode="decimal"></label>
+        <label>Pendent de la recta <input id="aMm" inputmode="decimal"></label>
+      </div>
+      <button id="aManXl" class="btn sec">Posa els valors de l'Excel</button>
+      <p class="nota">A l'Excel del campus la paràbola i el pendent de la recta estan escrits a mà, i la intercepció de la recta es calcula només amb els dos primers punts. Aquesta opció ho replica exactament.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ===================== CÀMERA ===================== -->
+<section id="tab-camera" class="tab" hidden>
+  <div class="titol"><h1>Potència amb la càmera</h1><p>Segueix el disc i calcula la potència de cada repetició mentre el subjecte aixeca.</p></div>
+
+  <div class="panel">
+    <h2><span class="pas">1</span>Prepara el bloc</h2>
+    <div class="camps">
+      <label>%1RM <select id="bPct"></select></label>
+      <label>Càrrega a la barra (kg) <input id="bCarrega" inputmode="decimal"></label>
+      <label>Durada del bloc (s) <input id="bDur" inputmode="decimal" value="5"></label>
+      <label>Diàmetre del disc (cm) <input id="bDisc" inputmode="decimal" value="45"></label>
+    </div>
+    <details>
+      <summary>Més opcions</summary>
+      <div class="camps">
+        <label>Amplitud mínima d'una repetició (cm) <input id="bMin" inputmode="decimal" value="10"></label>
+        <label>Resolució de la càmera <select id="bRes"><option value="1280x720">1280 × 720</option><option value="1920x1080">1920 × 1080</option></select></label>
+      </div>
+    </details>
+    <details>
+      <summary>Com col·locar la càmera</summary>
+      <ol class="guia">
+        <li>Mòbil en un trípode fix, de costat i perpendicular al moviment, a l'altura de la barra i a 2-3 m.</li>
+        <li>Sempre al mateix lloc: marca a terra on va el trípode. No el moguis ni facis zoom després de calibrar.</li>
+        <li>Tot el recorregut del disc dins la imatge, amb marge per dalt i per baix.</li>
+        <li>El disc s'ha de veure sencer, sense mans ni el spotter al davant, i amb bona llum.</li>
+        <li>Mesura el diàmetre real del disc (els olímpics de 20 i 25 kg fan 45 cm).</li>
+        <li>Calibra amb la barra quieta.</li>
+      </ol>
+    </details>
+    <p class="nota">Posa la càrrega real de la barra (barra + discos). En triar un %1RM s'omple amb la càrrega teòrica del perfil.</p>
+  </div>
+
+  <div class="escenari">
+    <div class="vwrap" id="bWrap">
+      <video id="vid" playsinline muted></video>
+      <canvas id="ov" aria-label="Imatge de la càmera. Toca el centre del disc per calibrar."></canvas>
+      <div class="buit" id="bBuit"><div><b>Càmera aturada</b>Obre la càmera o tria un vídeo gravat.</div></div>
+      <div id="bCount" aria-live="assertive"></div>
+    </div>
+    <div class="estat" id="bEstat" hidden>
+      <span id="bEstatTxt">—</span><span class="qbar" title="Qualitat del seguiment"><i id="bQ"></i></span><span id="bFps" class="fps"></span>
+    </div>
+    <div id="bMsg" aria-live="polite"></div>
+    <div class="ctrl" id="bCalBox" hidden>
+      <label>Mida del cercle <input type="range" id="bRad" min="4" max="250" value="40"></label>
+      <div class="fila-btns">
+        <button id="bConf" class="btn">Confirmar calibració</button>
+        <button id="bAuto" class="btn sec">Ajustar a la vora</button>
+      </div>
+    </div>
+    <div class="ctrl fila-btns">
+      <button id="bCam" class="btn">Obrir càmera</button>
+      <label class="btn sec" id="bFileLbl" style="margin:4px 8px 4px 0">Vídeo gravat<input type="file" id="bFile" accept="video/*" hidden></label>
+      <button id="bRecal" class="btn sec" hidden>Tornar a calibrar</button>
+      <button id="bGira" class="btn sec" hidden>Canviar de càmera</button>
+      <button id="bStop" class="btn sec" hidden>Aturar</button>
+    </div>
+    <p class="nota ctrl" id="bEscala" style="margin:0"></p>
+    <div class="ctrl" id="bFileBox" hidden>
+      <div class="fila-btns">
+        <button id="bPlay" class="btn sec">Reproduir o pausar</button>
+        <label style="margin:0">Velocitat <select id="bRate" style="width:auto;display:inline-block;margin-left:6px"><option value="0.25">0,25×</option><option value="0.5" selected>0,5×</option><option value="1">1×</option></select></label>
+      </div>
+      <p class="nota">Es fa servir el temps de cada fotograma del vídeo, i per això es pot analitzar a càmera lenta sense perdre precisió.</p>
+    </div>
+    <div class="directe">
+      <div><small>Repeticions</small><b id="kReps">0</b></div>
+      <div class="p"><small>Potència última rep (W)</small><b id="kP">—</b></div>
+      <div class="petit"><small>Velocitat mitjana (m/s)</small><b id="kV">—</b></div>
+      <div class="petit"><small>Amplitud (cm)</small><b id="kD">—</b></div>
+    </div>
+    <div class="ctrl">
+      <button id="bBloc" class="btn go" disabled>Iniciar bloc de 5 s</button>
+      <button id="bReset" class="btn sec" disabled style="margin-top:8px">Posar el comptador a zero</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Trajectòria del disc</h2>
+    <canvas id="cvPos" class="cv" style="height:190px"></canvas>
+    <p class="nota">Altura del centre del disc durant els últims 8 s. En verd, les pujades detectades.</p>
+  </div>
+
+  <div class="panel" id="bResum" hidden>
+    <h2><span class="pas">2</span>Resultat del bloc</h2>
+    <div id="bResumCos"></div>
+    <canvas id="cvBloc" class="cv" style="height:190px;margin-top:10px"></canvas>
+    <div class="camps" style="margin-top:12px"><label>Desa'l amb el %1RM <select id="bDesPct"></select></label></div>
+    <div class="fila-btns"><button id="bDesa" class="btn">Desar a la sessió</button><button id="bDescarta" class="btn sec">Descartar</button></div>
+  </div>
+
+  <div class="panel">
+    <h2>Blocs desats en aquesta sessió</h2>
+    <div class="taula" id="bDesats"></div>
+  </div>
+</section>
+
+<!-- ===================== VALIDACIÓ ===================== -->
+<section id="tab-validacio" class="tab" hidden>
+  <div class="titol"><h1>Validació</h1><p>Compara la potència del test (fórmules de l'Excel) amb la que mesura la càmera per a cada %1RM.</p></div>
+  <div class="panel">
+    <h2>Test contra càmera</h2>
+    <div id="vMsg"></div>
+    <div id="vResum"></div>
+    <div class="taula" id="vTaula"></div>
+    <p class="nota">La diferència es calcula amb la potència del bloc, que fa servir la mateixa fórmula que l'Excel. Verd: menys del 5 %. Groc: del 5 al 10 %. Vermell: més del 10 %. La mitjana de les repeticions només compta el temps de pujada, i per això sempre surt més alta.</p>
+  </div>
+  <div class="panel">
+    <h2>Els dos perfils superposats</h2>
+    <div id="vPerfil"></div>
+    <div class="grid2">
+      <figure><canvas id="cvVPV" class="cv"></canvas><figcaption>Potència segons la velocitat</figcaption></figure>
+      <figure><canvas id="cvVLV" class="cv"></canvas><figcaption>Càrrega segons la velocitat</figcaption></figure>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Informe</h2>
+    <button id="vInf" class="btn">Imprimir o desar en PDF</button>
+    <p class="nota">S'obre el diàleg d'impressió. Tria «Desa com a PDF» per guardar-lo.</p>
+  </div>
+</section>
+</main>
+
+<div id="report"></div>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Vatímetre — Cinesiologia i tecnologia de l'exercici físic
+   Perfil: perfil força-velocitat-potència (rèplica de l'Excel del campus)
+   Càmera: potència de cada repetició en temps real (seguiment del disc)
+   Validació: comparació de tots dos i informe.
+   Un sol fitxer, sense llibreries ni servidor.
+   ===================================================================== */
+
+/* ---------- Utilitats ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const num = v => { const x = parseFloat(String(v ?? '').trim().replace(',', '.')); return Number.isFinite(x) ? x : NaN; }; // coma o punt
+const f2 = (x, d = 2) => Number.isFinite(x) ? x.toLocaleString('ca-ES', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const avui = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const dataCat = iso => { const [y, m, d] = String(iso).split('-'); return d ? `${+d}/${+m}/${y}` : iso; };
+const msg = (txt, tipus = 'info') => `<div class="msg ${tipus}">${txt}</div>`;
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 2600); }
+const EXERCICIS = ['Press banca', 'Esquat', 'Pes mort', 'Press militar', 'Rem amb barra', 'Hip thrust', 'Altres'];
+const G = 9.8; // la mateixa g que l'Excel
+const C = { d25: '#D42A2F', d20: '#2257B8', d15: '#E9AE14', d10: '#2E9E5B', goma: '#1C1F22', mut: '#5E656B' };
+// Codi de color de les càrregues: com més %1RM, disc més pesant (verd 10, groc 15, blau 20, vermell 25 kg)
+const colorPct = p => p < 40 ? C.d10 : p < 60 ? C.d15 : p < 80 ? C.d20 : C.d25;
+const disc = p => `<i class="disc" style="--c:${colorPct(p)}"></i>`;
+const SERIES = [C.d20, C.d25, C.d10, '#7A4FB5', C.d15, '#0E8A96'];
+
+/* =====================================================================
+   CÀLCULS DEL PERFIL (funcions pures, comprovades amb l'Excel)
+   ===================================================================== */
+const E = 2.7182818284; // mateix valor que l'Excel
+const FORMULES = [
+  ['Adams',    'P/(1−0,02·r)',                 (P, r) => P / (1 - 0.02 * r)],
+  ['Berger',   'P/(1,0261·e^(−0,0262·r))',     (P, r) => P / (1.0261 * E ** (-0.0262 * r))],
+  ['Brown',    '(r·0,0328+0,9849)·P',          (P, r) => (r * 0.0328 + 0.9849) * P],
+  ['Brzycki',  'P/(1,0278−0,0278·r)',          (P, r) => P / (1.0278 - 0.0278 * r)],
+  ['Epley',    '0,033·r·P+P',                  (P, r) => 0.033 * r * P + P],
+  ['Lander',   'P/(1,013−0,0267123·r)',        (P, r) => P / (1.013 - 0.0267123 * r)],
+  ['Lombardi', 'P/(0,522+0,419·e^(−0,055·r))', (P, r) => P / (0.522 + 0.419 * E ** (-0.055 * r))],
+  ['Mayhew',   'P·r^0,1',                      (P, r) => P * r ** 0.1],
+  ["O'Conor",  'P·(1+0,025·r)',                (P, r) => P * (1 + 0.025 * r)],
+  ['Wathen',   'P/(0,488+0,538·e^(−0,075·r))', (P, r) => P / (0.488 + 0.538 * E ** (-0.075 * r))],
+];
+
+// 1RM = mitjana harmònica de les 10 estimacions (=HARMEAN de l'Excel)
+function calc1RM(P, r) {
+  const est = FORMULES.map(([nom, txt, f]) => ({ nom, txt, v: f(P, r) }));
+  return { est, rm: est.length / est.reduce((s, e) => s + 1 / e.v, 0) };
+}
+
+// Punts del test de potència (full «W5" con progresión de carga»)
+function calcPunts(rm, D, dur, pts) {
+  return pts.map(p => {
+    const carrega = p.pct / 100 * rm;
+    const vm = p.reps * D * 2 / dur;      // pujada + baixada
+    const W = carrega * D * G;            // treball d'una fase concèntrica
+    const Wt = p.reps * W;
+    return { pct: p.pct, reps: p.reps, carrega, vm, W, Wt, P: Wt / dur };
+  });
+}
+
+const r2 = (y, yh) => { const m = y.reduce((s, v) => s + v, 0) / y.length; let sr = 0, st = 0; y.forEach((v, i) => { sr += (v - yh[i]) ** 2; st += (v - m) ** 2; }); return st ? 1 - sr / st : NaN; };
+
+// Recta y = m·x + k per mínims quadrats
+function ajustLineal(x, y) {
+  const n = x.length, mx = x.reduce((s, v) => s + v, 0) / n, my = y.reduce((s, v) => s + v, 0) / n;
+  let sxy = 0, sxx = 0; x.forEach((v, i) => { sxy += (v - mx) * (y[i] - my); sxx += (v - mx) ** 2; });
+  const m = sxy / sxx, k = my - m * mx;
+  return { m, k, r2: r2(y, x.map(v => m * v + k)) };
+}
+
+// Paràbola y = a·x² + b·x + c per mínims quadrats (equacions normals, Gauss-Jordan)
+function ajustQuadratic(x, y) {
+  const S = p => x.reduce((s, v) => s + v ** p, 0), T = p => x.reduce((s, v, i) => s + v ** p * y[i], 0);
+  const A = [[S(4), S(3), S(2), T(2)], [S(3), S(2), S(1), T(1)], [S(2), S(1), x.length, T(0)]];
+  for (let i = 0; i < 3; i++) {
+    let p = i; for (let j = i + 1; j < 3; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j;
+    [A[i], A[p]] = [A[p], A[i]];
+    if (Math.abs(A[i][i]) < 1e-12) return null;
+    for (let j = 0; j < 3; j++) if (j !== i) { const f = A[j][i] / A[i][i]; for (let k = i; k < 4; k++) A[j][k] -= f * A[i][k]; }
+  }
+  const a = A[0][3] / A[0][0], b = A[1][3] / A[1][1], c = A[2][3] / A[2][2];
+  return { a, b, c, r2: r2(y, x.map(v => a * v * v + b * v + c)) };
+}
+
+// Vèrtex de la paràbola = potència màxima; càrrega òptima amb la recta
+function optim(a, b, c, m, k, rm) {
+  const v = -b / (2 * a), P = a * v * v + b * v + c, L = m * v + k;
+  return { a, b, c, m, k, v, P, L, pct: rm ? L / rm * 100 : NaN, valid: a < 0 };
+}
+
+function calcPerfil(pts, rm, man) {
+  const ok = pts.filter(p => [p.vm, p.P, p.carrega].every(Number.isFinite));
+  if (new Set(ok.map(p => p.vm)).size < 3) return null; // calen 3 velocitats diferents
+  const v = ok.map(p => p.vm);
+  const lin = ajustLineal(v, ok.map(p => p.carrega)), q = ajustQuadratic(v, ok.map(p => p.P));
+  if (!q) return null;
+  const out = { lin, q, auto: optim(q.a, q.b, q.c, lin.m, lin.k, rm) };
+  if (man && man.on && [man.a, man.b, man.c, man.m].every(z => Number.isFinite(num(z)))) {
+    // Com l'Excel: intercepció de la recta amb només els 2 primers punts
+    const [p1, p2] = pts, s = (p2.carrega - p1.carrega) / (p2.vm - p1.vm), k = p1.carrega - s * p1.vm;
+    out.man = optim(num(man.a), num(man.b), num(man.c), num(man.m), k, rm);
+  }
+  return out;
+}
+
+/* =====================================================================
+   ESTAT I PERSISTÈNCIA
+   ===================================================================== */
+const KEY = 'vatimetre-v1', KEY_VELL = 'potencialab-v1';
+let S = null;
+function desa() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('No s\'ha pogut desar al navegador. Exporta un JSON per no perdre les dades.'); } }
+function llegeixDesat() {
+  for (const k of [KEY, KEY_VELL]) { // recupera també les dades de la versió anterior
+    try { const s = JSON.parse(localStorage.getItem(k)); if (s && Array.isArray(s.subjects)) return s; } catch (e) { /* dades corruptes o emmagatzematge bloquejat */ }
+  }
+  return null;
+}
+const defA = () => ({ P: '', r: '', D: 0.35, dur: 5, pts: [{ pct: 30, reps: 10 }, { pct: 50, reps: 7.5 }, { pct: 70, reps: 6 }, { pct: 90, reps: 4 }], man: { on: false, a: -33.899, b: 146.9, c: 252.36, m: -29.283 } });
+const novaSessio = (ex = 'Press banca') => ({ id: uid(), data: avui(), exercici: ex, obs: '', A: defA(), B: [] });
+const nouSubjecte = nom => ({ id: uid(), nom, pes: '', edat: '', notes: '', sessions: [novaSessio()] });
+function cur() { const s = S.subjects.find(x => x.id === S.cur.s) || null; const ss = s ? s.sessions.find(x => x.id === S.cur.ss) || null : null; return { s, ss }; }
+
+// Resultats del perfil d'una sessió (o null si falten dades)
+function resA(ss) {
+  if (!ss) return null;
+  const A = ss.A, P = num(A.P), r = num(A.r), D = num(A.D), dur = num(A.dur);
+  if (!(P > 0 && r >= 1 && r <= 30)) return null;
+  const o = calc1RM(P, r);
+  if (!(D > 0 && D < 3 && dur > 0)) return o;
+  const pts = calcPunts(o.rm, D, dur, A.pts.map(p => ({ pct: num(p.pct), reps: num(p.reps) })).filter(p => p.pct > 0 && p.pct <= 100 && p.reps >= 0));
+  return { ...o, pts, perf: calcPerfil(pts, o.rm, A.man) };
+}
+
+/* =====================================================================
+   GRÀFICS (canvas propi, sense llibreries)
+   o = { xl, yl, series:[{pts:[[x,y]], col, cols, fn, dash, line, noPts, lab}], marks:[{x,y,col,lab}], bands:[[x0,x1]], xr, yr }
+   ===================================================================== */
+const pas = r => { const p = 10 ** Math.floor(Math.log10(r)), f = r / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; };
+const FONT = getComputedStyle(document.documentElement).getPropertyValue('--font');
+function grafic(cv, o, W, H) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  W = W || cv.clientWidth || 640; H = H || cv.clientHeight || 270;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.font = `12px ${FONT}`;
+  const xs = [], ys = [];
+  (o.series || []).forEach(s => s.pts.forEach(p => { xs.push(p[0]); ys.push(p[1]); }));
+  (o.marks || []).forEach(m => { xs.push(m.x); ys.push(m.y); });
+  const fx = xs.filter(Number.isFinite), fy = ys.filter(Number.isFinite);
+  if (!fx.length) { g.fillStyle = '#8A9096'; g.textAlign = 'center'; g.fillText(o.buit || 'Sense dades', W / 2, H / 2); return; }
+  const rang = (a, pad) => { let mn = Math.min(...a), mx = Math.max(...a); if (mn === mx) { mn -= 1; mx += 1; } const p = (mx - mn) * pad; return [mn - p, mx + p]; };
+  const [x0, x1] = o.xr || rang(fx, 0.12), [y0, y1] = o.yr || rang(fy, 0.16);
+  const L = 50, R = 12, T = 12, B = 38, pw = W - L - R, ph = H - T - B;
+  const X = x => L + (x - x0) / (x1 - x0) * pw, Y = y => T + ph - (y - y0) / (y1 - y0) * ph;
+  g.fillStyle = 'rgba(46,158,91,.14)';
+  (o.bands || []).forEach(([a, b]) => { const xa = Math.max(L, X(a)), xb = Math.min(L + pw, X(b)); if (xb > xa) g.fillRect(xa, T, xb - xa, ph); });
+  g.strokeStyle = '#ECEEEB'; g.fillStyle = C.mut; g.lineWidth = 1;
+  const sx = pas((x1 - x0) / 5), sy = pas((y1 - y0) / 5), dec = st => Math.max(0, -Math.floor(Math.log10(st) + 1e-9));
+  g.textAlign = 'center';
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx) { const x = X(v); g.beginPath(); g.moveTo(x, T); g.lineTo(x, T + ph); g.stroke(); g.fillText(f2(v, dec(sx)), x, T + ph + 15); }
+  g.textAlign = 'right';
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy) { const y = Y(v); g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke(); g.fillText(f2(v, dec(sy)), L - 6, y + 4); }
+  g.fillStyle = C.goma; g.textAlign = 'center'; g.fillText(o.xl || '', L + pw / 2, H - 5);
+  g.save(); g.translate(12, T + ph / 2); g.rotate(-Math.PI / 2); g.fillText(o.yl || '', 0, 0); g.restore();
+  g.save(); g.beginPath(); g.rect(L, T, pw, ph); g.clip();
+  (o.series || []).forEach(s => {
+    g.strokeStyle = s.col || C.d20; g.lineWidth = 2.2; g.setLineDash(s.dash ? [7, 5] : []); g.lineJoin = 'round';
+    if (s.fn) { g.beginPath(); for (let i = 0; i <= 120; i++) { const xv = x0 + (x1 - x0) * i / 120, yv = s.fn(xv); i ? g.lineTo(X(xv), Y(yv)) : g.moveTo(X(xv), Y(yv)); } g.stroke(); }
+    if (s.line) { g.beginPath(); s.pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke(); }
+    g.setLineDash([]);
+    if (!s.noPts) s.pts.forEach((p, i) => { // punts com a disc: color + boixa blanca
+      g.fillStyle = (s.cols && s.cols[i]) || s.col || C.d20; g.beginPath(); g.arc(X(p[0]), Y(p[1]), 6, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(X(p[0]), Y(p[1]), 1.8, 0, 7); g.fill();
+    });
+  });
+  (o.marks || []).forEach(m => {
+    const x = X(m.x), y = Y(m.y); g.fillStyle = m.col || C.goma; g.strokeStyle = '#fff'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x, y - 8); g.lineTo(x + 8, y); g.lineTo(x, y + 8); g.lineTo(x - 8, y); g.closePath(); g.fill(); g.stroke();
+    if (m.lab) { g.fillStyle = C.goma; g.font = `700 12px ${FONT}`; g.textAlign = x > L + pw * 0.65 ? 'right' : 'left'; g.fillText(m.lab, x + (g.textAlign === 'right' ? -12 : 12), y - 10); g.font = `12px ${FONT}`; }
+  });
+  g.restore();
+  let ly = T + 8; g.textAlign = 'left';
+  (o.series || []).filter(s => s.lab).forEach(s => { g.fillStyle = s.col; g.fillRect(L + 10, ly - 1, 14, 3); g.fillStyle = C.goma; g.fillText(s.lab, L + 30, ly + 4); ly += 16; });
+}
+
+/* =====================================================================
+   NAVEGACIÓ I CAPÇALERA
+   ===================================================================== */
+let tabActiva = 'subjectes';
+function veTab(t) {
+  tabActiva = t;
+  $$('nav.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  $$('.tab').forEach(s => s.hidden = s.id !== 'tab-' + t);
+  render();
+  window.scrollTo({ top: 0 });
+}
+$$('nav.tabs button').forEach(b => b.onclick = () => veTab(b.dataset.tab));
+$('#xip').onclick = () => veTab('subjectes');
+function capcalera() {
+  const { s, ss } = cur();
+  $('#xipNom').textContent = s ? s.nom || 'Sense nom' : 'Cap subjecte';
+  $('#xipSes').textContent = ss ? `${ss.exercici}, ${dataCat(ss.data)}` : 'Cap sessió oberta';
+}
+function render() {
+  capcalera();
+  if (tabActiva === 'subjectes') renderSubjectes();
+  if (tabActiva === 'perfil') { omplA(); renderA(); }
+  if (tabActiva === 'camera') renderB();
+  if (tabActiva === 'validacio') renderV();
+}
+let ampleAnt = innerWidth;
+window.addEventListener('resize', () => {
+  if (innerWidth === ampleAnt) return; // al mòbil, la barra d'adreces canvia l'alçada: no cal redibuixar
+  ampleAnt = innerWidth;
+  clearTimeout(render.h); render.h = setTimeout(() => { if (tabActiva !== 'camera') render(); else if (B.running) uiViu(); }, 200);
+});
+
+/* =====================================================================
+   SUBJECTES I SESSIONS
+   ===================================================================== */
+['#ssEx', '#aEx'].forEach(id => $(id).innerHTML = EXERCICIS.map(e => `<option>${e}</option>`).join(''));
+const ICO_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+
+function renderSubjectes() {
+  const { s, ss } = cur();
+  $('#sLlista').innerHTML = S.subjects.map(x => `<div class="item${x.id === S.cur.s ? ' on' : ''}"><button class="obre" data-id="${x.id}"><b>${esc(x.nom || 'Sense nom')}</b><small>${x.sessions.length} ${x.sessions.length === 1 ? 'sessió' : 'sessions'}</small></button></div>`).join('') || '<p class="nota">Encara no hi ha cap subjecte.</p>';
+  $$('#sLlista .obre').forEach(b => b.onclick = () => { const x = S.subjects.find(y => y.id === b.dataset.id); S.cur = { s: x.id, ss: (x.sessions.at(-1) || {}).id || null }; desa(); render(); });
+  ['#sNom', '#sPes', '#sEdat', '#sNotes', '#sDel', '#ssNou'].forEach(id => $(id).disabled = !s);
+  $('#sNom').value = s ? s.nom : ''; $('#sPes').value = s ? s.pes : ''; $('#sEdat').value = s ? s.edat : ''; $('#sNotes').value = s ? s.notes : '';
+  $('#ssLlista').innerHTML = s && s.sessions.length ? s.sessions.map(x => {
+    const a = resA(x), p = a && a.perf ? a.perf.auto.P : NaN;
+    return `<div class="item${x.id === S.cur.ss ? ' on' : ''}"><button class="obre" data-obre="${x.id}"><b>${esc(x.exercici)}, ${dataCat(x.data)}</b><small>${a ? `1RM ${f2(a.rm, 1)} kg` : 'Sense 1RM'}${x.B.length ? `, ${x.B.length} ${x.B.length === 1 ? 'bloc' : 'blocs'} de càmera` : ''}</small></button>
+      <span class="dada">${f2(p, 0)}<small> W</small></span><button class="btn ico risc" data-del="${x.id}" aria-label="Eliminar la sessió">${ICO_X}</button></div>`;
+  }).join('') : msg('Aquest subjecte no té cap sessió. Crea\'n una per començar.', 'info');
+  $$('[data-obre]').forEach(b => b.onclick = () => { S.cur.ss = b.dataset.obre; desa(); veTab('perfil'); });
+  $$('[data-del]').forEach(b => b.onclick = () => {
+    if (!confirm('Eliminar aquesta sessió i totes les seves dades?')) return;
+    s.sessions = s.sessions.filter(x => x.id !== b.dataset.del);
+    if (S.cur.ss === b.dataset.del) S.cur.ss = (s.sessions.at(-1) || {}).id || null;
+    desa(); render(); toast('Sessió eliminada');
+  });
+  ['#ssData', '#ssEx', '#ssObs'].forEach(id => $(id).disabled = !ss);
+  $('#ssData').value = ss ? ss.data : ''; $('#ssEx').value = ss ? ss.exercici : 'Press banca'; $('#ssObs').value = ss ? ss.obs : '';
+  renderHistorial(s);
+}
+
+function renderHistorial(s) {
+  const files = [], series = [], marks = [];
+  (s ? s.sessions : []).forEach((x, i) => {
+    const a = resA(x); if (!a || !a.perf) return;
+    const col = SERIES[files.length % SERIES.length], q = a.perf.q, o = a.perf.auto;
+    series.push({ pts: a.pts.map(p => [p.vm, p.P]), col, fn: v => q.a * v * v + q.b * v + q.c, lab: `${x.exercici}, ${dataCat(x.data)}` });
+    marks.push({ x: o.v, y: o.P, col });
+    files.push(`<tr><td><i class="disc" style="--c:${col}"></i>${dataCat(x.data)}</td><td style="text-align:left">${esc(x.exercici)}</td><td>${f2(a.rm)}</td><td>${f2(o.P)}</td><td>${f2(o.v)}</td><td>${f2(o.L)}</td><td>${f2(o.pct, 1)} %</td></tr>`);
+  });
+  grafic($('#cvHist'), { xl: 'Velocitat mitjana (m/s)', yl: 'Potència (W)', series, marks, buit: 'Completa el perfil d\'alguna sessió per veure l\'evolució' });
+  $('#histTaula').innerHTML = files.length ? `<table><thead><tr><th>Sessió</th><th style="text-align:left">Exercici</th><th>1RM (kg)</th><th>Pmàx (W)</th><th>V a Pmàx (m/s)</th><th>Càrrega a Pmàx (kg)</th><th>%1RM</th></tr></thead><tbody>${files.join('')}</tbody></table>` : '';
+}
+
+$('#sNou').onclick = () => { const x = nouSubjecte(`Subjecte ${S.subjects.length + 1}`); S.subjects.push(x); S.cur = { s: x.id, ss: x.sessions[0].id }; desa(); render(); $('#sNom').focus(); $('#sNom').select(); };
+$('#sDel').onclick = () => {
+  const { s } = cur(); if (!s || !confirm(`Eliminar «${s.nom}» i totes les seves sessions? No es pot desfer.`)) return;
+  S.subjects = S.subjects.filter(x => x.id !== s.id); const n = S.subjects[0];
+  S.cur = { s: n ? n.id : null, ss: n && n.sessions.length ? n.sessions.at(-1).id : null }; desa(); render(); toast('Subjecte eliminat');
+};
+[['#sNom', 'nom'], ['#sPes', 'pes'], ['#sEdat', 'edat'], ['#sNotes', 'notes']].forEach(([id, k]) => $(id).oninput = e => {
+  const { s } = cur(); if (!s) return; s[k] = e.target.value; desa(); capcalera();
+  if (k === 'nom') { const b = $(`#sLlista .obre[data-id="${s.id}"] b`); if (b) b.textContent = s.nom || 'Sense nom'; }
+});
+$('#ssNou').onclick = () => { const { s, ss } = cur(); if (!s) return; const n = novaSessio(ss ? ss.exercici : 'Press banca'); s.sessions.push(n); S.cur.ss = n.id; desa(); render(); toast('Sessió creada'); };
+$('#ssData').oninput = e => { const { ss } = cur(); if (ss) { ss.data = e.target.value; desa(); capcalera(); } };
+$('#ssObs').oninput = e => { const { ss } = cur(); if (ss) { ss.obs = e.target.value; desa(); } };
+$('#ssEx').onchange = $('#aEx').onchange = e => { const { ss } = cur(); if (ss) { ss.exercici = e.target.value; desa(); render(); } };
+
+/* ---------- Exportar / importar ---------- */
+function baixa(nom, text, tipus) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: tipus })); a.download = nom;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+$('#dJson').onclick = () => baixa(`vatimetre-${avui()}.json`, JSON.stringify(S, null, 2), 'application/json');
+$('#dImp').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const d = JSON.parse(rd.result);
+      if (!d || !Array.isArray(d.subjects)) throw new Error('falta la llista de subjectes');
+      // normalitza i valida l'estructura (dades d'un fitxer extern)
+      d.subjects = d.subjects.filter(x => x && typeof x === 'object').map(x => ({
+        id: String(x.id || uid()), nom: String(x.nom || ''), pes: String(x.pes ?? ''), edat: String(x.edat ?? ''), notes: String(x.notes || ''), exemple: !!x.exemple,
+        sessions: (Array.isArray(x.sessions) ? x.sessions : []).filter(z => z && typeof z === 'object').map(z => ({
+          id: String(z.id || uid()), data: String(z.data || avui()), exercici: String(z.exercici || 'Press banca'), obs: String(z.obs || ''),
+          A: Object.assign(defA(), z.A || {}), B: (Array.isArray(z.B) ? z.B : []).filter(b => b && typeof b === 'object' && Number.isFinite(+b.Pbloc))
+        }))
+      }));
+      if (!confirm(`Importar ${d.subjects.length} subjectes? Les dades actuals d'aquest navegador se substituiran.`)) return;
+      const s0 = d.subjects[0];
+      S = { subjects: d.subjects, cur: d.cur && d.subjects.some(x => x.id === d.cur.s) ? d.cur : { s: s0 ? s0.id : null, ss: s0 && s0.sessions.length ? s0.sessions[0].id : null } };
+      desa(); render(); toast('Dades importades');
+    } catch (err) { toast('Aquest fitxer no és una còpia de Vatímetre (' + err.message + ')'); }
+  };
+  rd.readAsText(f); e.target.value = '';
+};
+$('#dCsv').onclick = () => {
+  const c = v => { const t = typeof v === 'number' ? (Number.isFinite(v) ? v.toFixed(2).replace('.', ',') : '') : String(v ?? ''); return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const files = [['Subjecte', 'Pes (kg)', 'Data', 'Exercici', 'Font', '%1RM', '1RM (kg)', 'Càrrega (kg)', 'Reps', 'D (m)', 'Durada (s)', 'Vm (m/s)', 'P (W)', 'P mitjana reps (W)']];
+  S.subjects.forEach(s => s.sessions.forEach(ss => {
+    const a = resA(ss);
+    if (a && a.pts) a.pts.forEach(p => files.push([s.nom, s.pes, ss.data, ss.exercici, 'Test (Excel)', p.pct, a.rm, p.carrega, p.reps, num(ss.A.D), num(ss.A.dur), p.vm, p.P, '']));
+    ss.B.forEach(b => files.push([s.nom, s.pes, ss.data, ss.exercici, 'Càmera', b.pct ?? '', a ? a.rm : '', b.carrega, b.n, b.Dm, b.dur, b.Vmbloc, b.Pbloc, b.PmReps]));
+  }));
+  baixa(`vatimetre-${avui()}.csv`, '﻿' + files.map(f => f.map(c).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
+};
+
+/* ---------- Exemple de validació + autocomprovació ---------- */
+$('#dEx').onclick = () => {
+  let s = S.subjects.find(x => x.exemple);
+  if (!s) { s = nouSubjecte('Exemple de l\'Excel'); s.exemple = true; s.notes = 'Dades de l\'Excel del campus: press banca, 110 kg × 11 reps, D = 0,35 m, 5 s'; S.subjects.push(s); }
+  let ss = s.sessions[0]; if (!ss) { ss = novaSessio(); s.sessions.push(ss); }
+  ss.exercici = 'Press banca'; ss.obs = 'Exemple de validació amb l\'Excel'; ss.A = Object.assign(defA(), { P: 110, r: 11 });
+  S.cur = { s: s.id, ss: ss.id }; desa(); veTab('perfil');
+  const t = autotest();
+  $('#aTest').innerHTML = msg(t.ko.length ? `Autocomprovació: ${t.ok} de ${t.total} valors coincideixen. Diferències: ${t.ko.join('; ')}` : `Autocomprovació correcta: els ${t.total} valors coincideixen amb l'Excel de referència (2 decimals).`, t.ko.length ? 'err' : 'ok');
+};
+
+// Comprova els càlculs contra els valors de l'Excel del campus (i de l'ajust de mínims quadrats)
+function autotest() {
+  const ko = []; let n = 0;
+  const eq = (nom, v, ref, tol = 0.006) => { n++; if (!(Math.abs(v - ref) <= tol)) ko.push(`${nom}: ${f2(v)} ≠ ${f2(ref)}`); };
+  const o = calc1RM(110, 11);
+  eq('1RM', o.rm, 146.4166380);
+  [141.0256410, 143.0100858, 148.027, 152.3545706, 149.93, 152.9552271, 146.5093772, 139.8079777, 140.25, 151.9818938].forEach((r, i) => eq(o.est[i].nom, o.est[i].v, r));
+  const pts = calcPunts(o.rm, 0.35, 5, defA().pts);
+  const ref = [[43.92499141, 1.4, 150.6627205, 1506.627205, 301.3254410], [73.20831901, 1.05, 251.1045342, 1883.284007, 376.6568013], [102.4916466, 0.84, 351.5463479, 2109.278087, 421.8556175], [131.7749742, 0.56, 451.9881616, 1807.952646, 361.5905293]];
+  pts.forEach((p, i) => ['carrega', 'vm', 'W', 'Wt', 'P'].forEach((k, j) => eq(`${p.pct}% ${k}`, p[k], ref[i][j])));
+  const pf = calcPerfil(pts, o.rm, { on: true, a: -33.899, b: 146.9, c: 252.36, m: -29.283 });
+  eq('Pmàx (ajust)', pf.auto.P, 404.7101139); eq('V a Pmàx (ajust)', pf.auto.v, 0.8739934, 0.0005); eq('Càrrega a Pmàx (ajust)', pf.auto.L, 97.2570544);
+  eq('Pmàx (Excel)', pf.man.P, 411.5063612); eq('V a Pmàx (Excel)', pf.man.v, 2.1667306, 0.0005); eq('Càrrega a Pmàx (Excel)', pf.man.L, 97.6099302);
+  console.assert(!ko.length, 'Autotest Vatímetre', ko);
+  return { ok: n - ko.length, total: n, ko };
+}
+
+/* =====================================================================
+   PERFIL
+   ===================================================================== */
+$('#aPtsIn').innerHTML = [0, 1, 2, 3].map(i => `<tr><td id="aDisc${i}"></td><td><input id="aPct${i}" inputmode="decimal" aria-label="%1RM del punt ${i + 1}"></td><td><input id="aReps${i}" inputmode="decimal" aria-label="Repeticions del punt ${i + 1}"></td></tr>`).join('');
+const campsA = ['#aP', '#aR', '#aD', '#aDur', '#aMa', '#aMb', '#aMc', '#aMm', ...[0, 1, 2, 3].flatMap(i => [`#aPct${i}`, `#aReps${i}`])];
+
+function omplA() { // estat → formulari
+  const { ss } = cur(); const A = ss ? ss.A : defA();
+  campsA.forEach(id => $(id).disabled = !ss); $('#aMan').disabled = $('#aEx').disabled = !ss;
+  $('#aEx').value = ss ? ss.exercici : 'Press banca';
+  $('#aP').value = A.P; $('#aR').value = A.r; $('#aD').value = A.D; $('#aDur').value = A.dur;
+  A.pts.forEach((p, i) => { $(`#aPct${i}`).value = p.pct; $(`#aReps${i}`).value = p.reps; });
+  $('#aMan').checked = !!A.man.on; $('#aMa').value = A.man.a; $('#aMb').value = A.man.b; $('#aMc').value = A.man.c; $('#aMm').value = A.man.m;
+}
+function llegeixA() { // formulari → estat
+  const { ss } = cur(); if (!ss) return; const A = ss.A;
+  A.P = $('#aP').value; A.r = $('#aR').value; A.D = $('#aD').value; A.dur = $('#aDur').value;
+  A.pts = [0, 1, 2, 3].map(i => ({ pct: $(`#aPct${i}`).value, reps: $(`#aReps${i}`).value }));
+  A.man = { on: $('#aMan').checked, a: $('#aMa').value, b: $('#aMb').value, c: $('#aMc').value, m: $('#aMm').value };
+  desa(); renderA();
+}
+campsA.forEach(id => $(id).addEventListener('input', llegeixA));
+$('#aMan').onchange = llegeixA;
+$('#aManXl').onclick = () => { const m = defA().man; $('#aMa').value = m.a; $('#aMb').value = m.b; $('#aMc').value = m.c; $('#aMm').value = m.m; $('#aMan').checked = true; llegeixA(); };
+
+const lect = (t, v, u, clau) => `<div class="lectura${clau ? ' clau' : ''}"><small>${t}</small><b>${v}</b><small>${u}</small></div>`;
+function buidaA(...ids) { ids.forEach(id => $(id).innerHTML = ''); grafic($('#cvLV'), { buit: 'Completa el test per veure el perfil' }); grafic($('#cvPV'), { buit: 'Completa el test per veure el perfil' }); }
+
+function renderA() {
+  const { ss } = cur();
+  if (!ss) { $('#aMsg1').innerHTML = msg('Crea o tria un subjecte i una sessió a «Subjectes».', 'warn'); buidaA('#a1rm', '#aPct', '#aPts', '#aPerfil', '#aMsg2', '#aRmKpi'); return; }
+  const A = ss.A, P = num(A.P), r = num(A.r), D = num(A.D), dur = num(A.dur);
+  A.pts.forEach((p, i) => { $(`#aDisc${i}`).innerHTML = num(p.pct) > 0 ? disc(num(p.pct)) + `Punt ${i + 1}` : `Punt ${i + 1}`; });
+  const m1 = [];
+  $('#aP').classList.toggle('bad', A.P !== '' && !(P > 0));
+  $('#aR').classList.toggle('bad', A.r !== '' && !(r >= 1 && r <= 30));
+  if (A.P === '' || A.r === '') m1.push(msg('Escriu el pes aixecat i les repeticions fins a la fallida.', 'info'));
+  else if (!(P > 0)) m1.push(msg('El pes ha de ser un número positiu, en kg.', 'err'));
+  else if (!(r >= 1 && r <= 30)) m1.push(msg('Les repeticions han d\'estar entre 1 i 30. Amb més, algunes fórmules no tenen sentit.', 'err'));
+  else if (r > 10) m1.push(msg(`Amb ${f2(r, 0)} repeticions l'estimació del 1RM és poc fiable. Fes servir una càrrega que permeti 6 repeticions com a màxim.`, 'warn'));
+  else if (r > 6) m1.push(msg('Recomanat: una càrrega que permeti 6 repeticions com a màxim.', 'info'));
+  $('#aMsg1').innerHTML = m1.join('');
+  const a = resA(ss);
+  if (!a) { buidaA('#a1rm', '#aPct', '#aPts', '#aPerfil', '#aMsg2', '#aRmKpi'); return; }
+  $('#aRmKpi').innerHTML = `<div class="lectures">${lect('1RM estimat', f2(a.rm), 'kg, mitjana harmònica de 10 fórmules', 1)}</div>`;
+  $('#a1rm').innerHTML = `<table><thead><tr><th>Fórmula</th><th style="text-align:left">Equació</th><th>1RM (kg)</th></tr></thead><tbody>${a.est.map(e => `<tr><td>${e.nom}</td><td class="eq">${e.txt}</td><td>${f2(e.v)}</td></tr>`).join('')}
+    <tr class="tot"><td colspan="2">Mitjana harmònica</td><td>${f2(a.rm)}</td></tr></tbody></table>`;
+  $('#aPct').innerHTML = `<table><thead><tr><th>%1RM</th><th>Càrrega (kg)</th></tr></thead><tbody>${[20, 30, 40, 50, 60, 70, 80, 90].map(p => `<tr><td>${disc(p)}${p} %</td><td>${f2(p / 100 * a.rm)}</td></tr>`).join('')}</tbody></table>`;
+  const m2 = [];
+  $('#aD').classList.toggle('bad', !(D > 0 && D < 3)); $('#aDur').classList.toggle('bad', !(dur > 0));
+  if (!(D > 0 && D < 3)) m2.push(msg('L\'amplitud ha d\'anar en metres (per exemple, 0,35).', 'err'));
+  if (!(dur > 0)) m2.push(msg('La durada del bloc ha de ser positiva, en segons.', 'err'));
+  A.pts.forEach((p, i) => {
+    const bp = !(num(p.pct) > 0 && num(p.pct) <= 100), br = !(num(p.reps) >= 0);
+    $(`#aPct${i}`).classList.toggle('bad', bp); $(`#aReps${i}`).classList.toggle('bad', br);
+    if (bp || br) m2.push(msg(`Punt ${i + 1}: el %1RM ha d'estar entre 1 i 100, i les repeticions han de ser 0 o més (pots posar decimals, com 7,5).`, 'err'));
+  });
+  $('#aMsg2').innerHTML = m2.join('');
+  if (!a.pts) { buidaA('#aPts', '#aPerfil'); return; }
+  $('#aPts').innerHTML = `<table><thead><tr><th>%1RM</th><th>Reps</th><th>Càrrega (kg)</th><th>Vm (m/s)</th><th>W (J)</th><th>Wtotal (J)</th><th>P (W)</th></tr></thead><tbody>${a.pts.map(p => `<tr><td>${disc(p.pct)}${f2(p.pct, 0)} %</td><td>${f2(p.reps, p.reps % 1 ? 1 : 0)}</td><td>${f2(p.carrega)}</td><td>${f2(p.vm)}</td><td>${f2(p.W)}</td><td>${f2(p.Wt)}</td><td><b>${f2(p.P)}</b></td></tr>`).join('')}</tbody></table>`;
+  const pf = a.perf;
+  if (!pf) { $('#aPerfil').innerHTML = msg('Calen com a mínim 3 punts amb velocitats diferents per fer el perfil.', 'warn'); grafic($('#cvLV'), {}); grafic($('#cvPV'), {}); return; }
+  const o = pf.auto, mn = pf.man, vms = a.pts.map(p => p.vm);
+  $('#aPerfil').innerHTML = (o.valid ? '' : msg('La paràbola no té màxim: revisa les dades. La potència hauria de baixar a velocitats molt altes i molt baixes.', 'err')) +
+    `<div class="lectures">${lect('Potència màxima', f2(o.P), 'W', 1)}${lect('Velocitat a Pmàx', f2(o.v), 'm/s')}${lect('Càrrega a Pmàx', f2(o.L), `kg, ${f2(o.pct, 1)} % del 1RM`)}</div>
+    <p class="nota">Recta: càrrega = ${f2(pf.lin.m, 3)}·Vm + ${f2(pf.lin.k, 3)} (R² = ${f2(pf.lin.r2, 4)}). Paràbola: P = ${f2(pf.q.a, 3)}·Vm² + ${f2(pf.q.b, 3)}·Vm + ${f2(pf.q.c, 3)} (R² = ${f2(pf.q.r2, 4)}). Velocitat de Pmàx = −b/(2a).</p>` +
+    (mn ? `<div class="taula" style="margin-top:10px"><table><thead><tr><th></th><th>Pmàx (W)</th><th>V a Pmàx (m/s)</th><th>Càrrega a Pmàx (kg)</th><th>%1RM</th></tr></thead><tbody>
+      <tr><td>Ajust amb les dades</td><td>${f2(o.P)}</td><td>${f2(o.v)}</td><td>${f2(o.L)}</td><td>${f2(o.pct, 1)}</td></tr>
+      <tr><td>Coeficients de l'Excel</td><td>${f2(mn.P)}</td><td>${f2(mn.v)}</td><td>${f2(mn.L)}</td><td>${f2(mn.pct, 1)}</td></tr></tbody></table></div>
+      ${mn.v > Math.max(...vms) || mn.v < Math.min(...vms) ? msg('Amb els coeficients escrits a mà, la velocitat de potència màxima queda fora de les velocitats mesurades: aquests coeficients no corresponen a aquestes dades.', 'warn') : ''}` : '');
+  dibuixaPerfilA(a, $('#cvLV'), $('#cvPV'));
+}
+function dibuixaPerfilA(a, cvLV, cvPV, W, H) {
+  const pf = a.perf, o = pf.auto, mn = pf.man, lin = pf.lin, q = pf.q, cols = a.pts.map(p => colorPct(p.pct));
+  const sPV = [{ pts: a.pts.map(p => [p.vm, p.P]), cols, col: C.goma, fn: v => q.a * v * v + q.b * v + q.c, lab: 'Ajust amb les dades' }];
+  const mPV = [{ x: o.v, y: o.P, col: C.d25, lab: `Pmàx ${f2(o.P, 1)} W` }];
+  if (mn) { sPV.push({ pts: [], col: C.mut, fn: v => mn.a * v * v + mn.b * v + mn.c, dash: 1, lab: 'Coeficients de l\'Excel' }); mPV.push({ x: mn.v, y: mn.P, col: C.mut, lab: `${f2(mn.P, 1)} W` }); }
+  grafic(cvLV, { xl: 'Velocitat mitjana (m/s)', yl: 'Càrrega (kg)', series: [{ pts: a.pts.map(p => [p.vm, p.carrega]), cols, col: C.goma, fn: v => lin.m * v + lin.k }], marks: [{ x: o.v, y: o.L, col: C.d25, lab: `${f2(o.L, 1)} kg` }] }, W, H);
+  grafic(cvPV, { xl: 'Velocitat mitjana (m/s)', yl: 'Potència (W)', series: sPV, marks: mPV }, W, H);
+}
+
+/* =====================================================================
+   CÀMERA — VISIÓ PER COMPUTADOR
+   Seguiment del disc per «template matching» (suma de diferències absolutes)
+   sobre una còpia reduïda del fotograma en escala de grisos.
+   Escala: m/píxel = diàmetre real del disc / diàmetre en píxels.
+   ===================================================================== */
+const vid = $('#vid'), ov = $('#ov'), og = ov.getContext('2d');
+const PW = 640;                                   // amplada de càlcul (px)
+const proc = document.createElement('canvas'), pg = proc.getContext('2d', { willReadFrequently: true });
+let PH = 0, gris = null;
+const B = { src: null, stream: null, running: false, pend: false, calMode: false, cand: null, cal: null, trk: null, viu: [], bloc: null, lastT: -1, lastUi: 0, ts: [], audio: null, resum: null, cara: 'environment', wake: null };
+
+function msgB(t, tipus = 'info') { $('#bMsg').innerHTML = t ? msg(t, tipus) : ''; }
+function estat(t) { $('#bEstatTxt').textContent = t; }
+function errCam(e) {
+  return ({
+    NotAllowedError: 'No hi ha permís per fer servir la càmera. Activa\'l a la configuració del navegador (icona del cadenat, al costat de l\'adreça) i torna-ho a provar.',
+    NotFoundError: 'Aquest dispositiu no té cap càmera disponible.',
+    NotReadableError: 'Una altra app està fent servir la càmera. Tanca-la i torna-ho a provar.',
+    OverconstrainedError: 'La càmera no admet aquesta resolució. Tria 1280 × 720 a «Més opcions».',
+    SecurityError: 'El navegador només permet la càmera en pàgines https://.'
+  })[e && e.name] || 'No s\'ha pogut obrir la càmera: ' + (e && e.message || e);
+}
+// Pantalla encesa mentre la càmera funciona (si el navegador ho permet)
+async function mantenEncesa(on) {
+  try {
+    if (on && 'wakeLock' in navigator && !B.wake) { B.wake = await navigator.wakeLock.request('screen'); B.wake.addEventListener('release', () => { B.wake = null; }); }
+    if (!on && B.wake) { await B.wake.release(); B.wake = null; }
+  } catch (e) { /* no disponible: no passa res */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && B.running) mantenEncesa(true); });
+
+async function obreCamera() {
+  aturaFont();
+  if (!window.isSecureContext) return msgB('La càmera només funciona si l\'app s\'obre amb https://. Obre l\'adreça segura de l\'app.', 'err');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return msgB('Aquest navegador no permet fer servir la càmera. Prova amb Chrome o Safari actualitzats.', 'err');
+  const [w, h] = $('#bRes').value.split('x').map(Number);
+  try {
+    B.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: B.cara }, width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: 60 } } });
+  } catch (e) { return msgB(errCam(e), 'err'); }
+  B.stream.getVideoTracks()[0].onended = () => { msgB('S\'ha perdut la connexió amb la càmera.', 'err'); aturaFont(); };
+  vid.srcObject = B.stream;
+  try { await vid.play(); } catch (e) { return msgB('No s\'ha pogut reproduir la imatge de la càmera: ' + e.message, 'err'); }
+  B.src = 'cam'; comenca();
+  try { $('#bGira').hidden = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput').length < 2; } catch (e) { /* sense llista */ }
+}
+function obreVideo(f) {
+  aturaFont();
+  vid.srcObject = null; vid.src = URL.createObjectURL(f); vid.muted = true;
+  vid.onloadeddata = () => { B.src = 'file'; vid.pause(); comenca(); };
+  vid.onerror = () => msgB('No es pot llegir aquest vídeo. Prova amb un MP4 gravat amb la càmera del mòbil.', 'err');
+}
+function comenca() {
+  $('#bBuit').hidden = true; $('#bEstat').hidden = $('#bCalBox').hidden = false;
+  $('#bFileBox').hidden = B.src !== 'file'; $('#bStop').hidden = false;
+  B.running = true; B.cal = null; B.cand = null; B.calMode = true; B.viu = []; B.lastT = -1; B.ts = [];
+  if (B.src === 'file') vid.playbackRate = num($('#bRate').value) || 0.5;
+  else mantenEncesa(true);
+  agafa(); dibuixaOv(); botonsB();
+  msgB(B.src === 'file' ? 'Busca un moment amb el disc quiet, toca el centre del disc i ajusta el cercle a la vora.' : 'Toca el centre del disc a la imatge i ajusta el cercle a la vora.', 'info');
+  estat('Falta calibrar');
+  bucle();
+}
+function aturaFont() {
+  B.running = false; B.calMode = false; B.bloc = null;
+  if (B.stream) B.stream.getTracks().forEach(t => t.stop()); B.stream = null;
+  if (vid.src && vid.src.startsWith('blob:')) URL.revokeObjectURL(vid.src);
+  vid.pause(); vid.removeAttribute('src'); vid.srcObject = null; mantenEncesa(false);
+  $('#bEstat').hidden = $('#bCalBox').hidden = $('#bFileBox').hidden = $('#bStop').hidden = $('#bGira').hidden = true;
+  $('#bBuit').hidden = false; $('#bCount').textContent = ''; og.clearRect(0, 0, ov.width, ov.height);
+  B.src = null; botonsB();
+}
+function botonsB() {
+  const dur = num($('#bDur').value);
+  $('#bBloc').disabled = !B.cal || !!(B.bloc && B.bloc.estat !== 'fet');
+  $('#bReset').disabled = !B.cal;
+  $('#bConf').disabled = $('#bAuto').disabled = !B.cand;
+  // només els controls que serveixen en cada moment
+  $('#bCalBox').hidden = !(B.running && B.calMode);
+  $('#bRecal').hidden = !(B.running && B.cal);
+  $('#bCam').hidden = $('#bFileLbl').hidden = B.running;
+  $('#bEscala').hidden = !B.cal;
+  $('#bBloc').textContent = `Iniciar bloc de ${f2(dur > 0 ? dur : 5, dur % 1 ? 1 : 0)} s`;
+}
+
+// Bucle de fotogrames: requestVideoFrameCallback (temps real de cada fotograma) o, si no n'hi ha, requestAnimationFrame
+function bucle() {
+  if (!B.running || B.pend) return;
+  B.pend = true;
+  if ('requestVideoFrameCallback' in vid) vid.requestVideoFrameCallback((now, meta) => { B.pend = false; fotograma(now, meta); bucle(); });
+  else requestAnimationFrame(now => { B.pend = false; fotograma(now, null); bucle(); });
+}
+function fotograma(now, meta) {
+  if (!B.running) return;
+  let t;
+  if (B.src === 'file') t = meta ? meta.mediaTime : vid.currentTime;   // temps del vídeo (no depèn de la velocitat de reproducció)
+  else t = (meta && meta.captureTime && Math.abs(meta.captureTime - now) < 1000 ? meta.captureTime : now) / 1000;
+  if (t === B.lastT) return;                       // fotograma repetit (rAF)
+  if (t < B.lastT) { B.viu = []; if (B.trk) B.trk.t = null; } // el vídeo ha tornat enrere
+  B.lastT = t;
+  B.ts.push(t); if (B.ts.length > 30) B.ts.shift();
+  if (!agafa()) return;
+  if (B.cal) segueix(t);
+  if (B.bloc && B.bloc.estat === 'rec') B.bloc.frames++;
+  dibuixaOv();
+  if (now - B.lastUi > 120) { B.lastUi = now; uiViu(); }
+}
+
+// Fotograma → escala de grisos (Uint8) a resolució de càlcul
+function agafa() {
+  const vw = vid.videoWidth, vh = vid.videoHeight; if (!vw || !vh) return false;
+  const ph = Math.round(PW * vh / vw);
+  if (ph !== PH) {
+    PH = ph; proc.width = ov.width = PW; proc.height = ov.height = PH; gris = new Uint8Array(PW * PH);
+    $('#bWrap').style.aspectRatio = `${vw} / ${vh}`;
+    if (B.cal) { B.cal = null; B.calMode = true; msgB('Ha canviat l\'orientació o la resolució del vídeo: torna a calibrar.', 'warn'); botonsB(); }
+  }
+  pg.drawImage(vid, 0, 0, PW, PH);
+  const d = pg.getImageData(0, 0, PW, PH).data;
+  for (let i = 0, j = 0; i < gris.length; i++, j += 4) gris[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8;
+  return true;
+}
+
+/* ---------- Calibració ---------- */
+ov.addEventListener('pointerdown', e => {
+  if (!B.calMode || !PH) return;
+  const r = ov.getBoundingClientRect();
+  const x = Math.round((e.clientX - r.left) / r.width * PW), y = Math.round((e.clientY - r.top) / r.height * PH);
+  B.cand = { cx: x, cy: y, r: num($('#bRad').value) || 40 };
+  dibuixaOv(); botonsB();
+  msgB('Ajusta la mida del cercle a la vora del disc (o prem «Ajustar a la vora») i confirma la calibració.', 'info');
+});
+$('#bRad').oninput = e => { if (B.cand) { B.cand.r = +e.target.value; dibuixaOv(); } };
+
+// Ajust automàtic: busca el cercle (centre ± 8 px i radi) amb més contrast a la vora (Hough simplificat)
+const ANG = Array.from({ length: 48 }, (_, k) => [Math.cos(k * Math.PI / 24), Math.sin(k * Math.PI / 24)]);
+function ajustAuto() {
+  if (!B.cand || !agafa()) return;
+  const { cx, cy } = B.cand, rmax = Math.min(250, Math.floor(Math.min(PW, PH) / 2));
+  const punt = (x, y) => { x = Math.round(x); y = Math.round(y); return x >= 0 && y >= 0 && x < PW && y < PH ? gris[y * PW + x] : -1; };
+  let best = { s: -1 }; const tots = [];
+  for (let dy = -8; dy <= 8; dy += 2) for (let dx = -8; dx <= 8; dx += 2) {
+    const x0 = cx + dx, y0 = cy + dy, sr = [];
+    for (let r = 6; r <= rmax; r++) {
+      let s = 0, n = 0;
+      for (const [c, si] of ANG) { const a = punt(x0 + (r - 2) * c, y0 + (r - 2) * si), b = punt(x0 + (r + 2) * c, y0 + (r + 2) * si); if (a >= 0 && b >= 0) { s += Math.abs(a - b); n++; } }
+      sr[r] = n >= 36 ? s / n : 0;
+      if (sr[r] > best.s) best = { s: sr[r], x: x0, y: y0, r };
+    }
+    for (let r = 7; r < rmax; r++) if (sr[r] > 0 && sr[r] >= sr[r - 1] && sr[r] >= sr[r + 1]) tots.push({ s: sr[r], x: x0, y: y0, r }); // màxims locals en r
+  }
+  if (best.s < 8) return msgB('No es troba una vora clara. Ajusta el cercle a mà amb el control de mida.', 'warn');
+  // un disc té anelles interiors (boixa, colors): de les vores prou marcades, agafa la més gran (vora exterior)
+  const g = tots.filter(c => c.s >= 0.5 * best.s).reduce((m, c) => c.r > m.r || (c.r === m.r && c.s > m.s) ? c : m, best);
+  B.cand = { cx: g.x, cy: g.y, r: g.r }; $('#bRad').value = g.r; dibuixaOv(); botonsB();
+  msgB('Cercle ajustat. Comprova que coincideix amb la vora del disc i confirma la calibració.', 'ok');
+}
+$('#bAuto').onclick = ajustAuto;
+
+function confirmaCal() {
+  if (!B.cand) return msgB('Primer toca el centre del disc.', 'warn');
+  const diam = num($('#bDisc').value) / 100;
+  if (!(diam >= 0.1 && diam <= 1)) return msgB('El diàmetre del disc ha d\'estar entre 10 i 100 cm.', 'err');
+  if (!agafa()) return;
+  const { cx, cy, r } = B.cand;
+  if (r < 6) return msgB('El cercle és massa petit. Apropa la càmera o tria més resolució.', 'err');
+  if (cx - r < 0 || cy - r < 0 || cx + r >= PW || cy + r >= PH) return msgB('El cercle surt de la imatge. El disc ha d\'estar sencer dins l\'enquadrament.', 'err');
+  // plantilla circular (90 % del radi), mostrejada perquè tingui ~500 punts
+  const rt = r * 0.9, st = Math.max(1, Math.round(r / 12)), off = [], val = [];
+  for (let dy = -Math.floor(rt); dy <= rt; dy += st) for (let dx = -Math.floor(rt); dx <= rt; dx += st)
+    if (dx * dx + dy * dy <= rt * rt) { off.push(dy * PW + dx); val.push(gris[(cy + dy) * PW + cx + dx]); }
+  B.cal = { r, rt: Math.ceil(rt), mpp: diam / (2 * r), y0: cy, off: Int32Array.from(off), val: Uint8Array.from(val), diam };
+  B.trk = { x: cx, y: cy, vx: 0, vy: 0, q: 1, perdut: 0, t: null };
+  B.calMode = false; B.viu = [];
+  $('#bEscala').textContent = `Escala: ${f2(B.cal.mpp * 1000, 2)} mm per píxel de càlcul (disc de ${f2(2 * r, 0)} px).`;
+  msgB(B.src === 'file' ? 'Calibrat. Reprodueix el vídeo o inicia un bloc des d\'aquest punt.' : 'Calibrat. Ja es compten les repeticions. Inicia el bloc quan el subjecte estigui a punt.', 'ok');
+  estat('Seguint el disc'); botonsB(); navigator.vibrate?.(30);
+}
+$('#bConf').onclick = confirmaCal;
+$('#bRecal').onclick = () => { if (!B.running) return; B.cal = null; B.calMode = true; estat('Falta calibrar'); msgB('Toca el centre del disc.', 'info'); botonsB(); dibuixaOv(); };
+
+/* ---------- Seguiment ---------- */
+// Suma de diferències absolutes entre la plantilla i la imatge centrada a (cx, cy); s'atura si ja supera «max»
+function sad(cx, cy, max) {
+  const o = B.cal.off, v = B.cal.val, base = cy * PW + cx; let s = 0;
+  for (let k = 0; k < v.length; k++) { s += Math.abs(gris[base + o[k]] - v[k]); if (s > max) return s; }
+  return s;
+}
+function segueix(t) {
+  const c = B.cal, k = B.trk, rt = c.rt, dt = k.t == null ? 0 : t - k.t;
+  const perdut = k.perdut > 3;
+  const px = Math.round(k.x + k.vx * dt), py = Math.round(k.y + k.vy * dt);       // predicció (velocitat constant)
+  const R = perdut ? Math.max(30, Math.round(1.5 * c.r)) : Math.max(8, Math.round(0.5 * c.r));
+  const x0 = Math.max(rt, px - R), x1 = Math.min(PW - 1 - rt, px + R), y0 = Math.max(rt, py - R), y1 = Math.min(PH - 1 - rt, py + R);
+  if (x0 > x1 || y0 > y1) { k.perdut++; k.q = 0; return; }
+  let bs = Infinity, bx = px, by = py;
+  for (let y = y0; y <= y1; y += 2) for (let x = x0; x <= x1; x += 2) { const s = sad(x, y, bs); if (s < bs) { bs = s; bx = x; by = y; } }
+  const cx0 = bx, cy0 = by;
+  for (let y = Math.max(y0, cy0 - 2); y <= Math.min(y1, cy0 + 2); y++) for (let x = Math.max(x0, cx0 - 2); x <= Math.min(x1, cx0 + 2); x++) { const s = sad(x, y, bs); if (s < bs) { bs = s; bx = x; by = y; } }
+  // precisió subpíxel: paràbola pels veïns
+  const sub = (a, b, d) => { const den = a - 2 * b + d; return den > 0 ? Math.max(-0.5, Math.min(0.5, 0.5 * (a - d) / den)) : 0; };
+  let sx = bx, sy = by;
+  if (by - 1 >= rt && by + 1 <= PH - 1 - rt) sy += sub(sad(bx, by - 1, Infinity), bs, sad(bx, by + 1, Infinity));
+  if (bx - 1 >= rt && bx + 1 <= PW - 1 - rt) sx += sub(sad(bx - 1, by, Infinity), bs, sad(bx + 1, by, Infinity));
+  const q = Math.max(0, Math.min(1, 1 - bs / c.val.length / 40));   // 1 = idèntic; < 0,3 = disc perdut
+  k.q = q;
+  if (q < 0.3) { k.perdut++; k.vx = k.vy = 0; return; }
+  if (k.t != null && dt > 0) { k.vx = 0.5 * k.vx + 0.5 * (sx - k.x) / dt; k.vy = 0.5 * k.vy + 0.5 * (sy - k.y) / dt; }
+  k.x = sx; k.y = sy; k.t = t; k.perdut = 0;
+  const m = { t, y: (c.y0 - sy) * c.mpp };          // metres, positiu cap amunt
+  B.viu.push(m); if (B.viu.length > 4000) B.viu.splice(0, 1000);
+  const bl = B.bloc;
+  if (bl && bl.estat === 'rec') {
+    if (bl.t0 == null) bl.t0 = t;
+    if (t - bl.t0 <= bl.dur) bl.mostres.push(m);
+    else acabaBloc();
+  }
+}
+
+/* ---------- Detecció de repeticions ---------- */
+// Savitzky-Golay de 5 punts (polinomi de 2n grau): suavitza el soroll sense aplanar tant els extrems com una mitjana mòbil
+const suavitza = a => a.map((v, i) => i < 2 || i > a.length - 3 ? v : (-3 * a[i - 2] + 12 * a[i - 1] + 17 * v + 12 * a[i + 1] - 3 * a[i + 2]) / 35);
+const VMIN = 0.03; // m/s: per sota d'aquesta velocitat la barra es considera quieta
+/*  Zig-zag amb histèresi: un mínim i un màxim es confirmen quan la barra s'allunya
+    almenys «h» metres. Concèntrica = d'un mínim al màxim següent (pujada).
+    final = true: el darrer màxim es compta encara que no hi hagi baixada després. */
+function detectaReps(ms, h, massa, final) {
+  const n = ms.length; if (n < 5) return [];
+  const t = ms.map(m => m.t), y = suavitza(ms.map(m => m.y));
+  // velocitat per diferència central de ±2 mostres (menys soroll en la velocitat pic)
+  const v = y.map((_, i) => i > 1 && i < n - 2 ? (y[i + 2] - y[i - 2]) / (t[i + 2] - t[i - 2]) : 0);
+  const ext = []; let mode = 0, iMin = 0, iMax = 0, c = 0;
+  for (let i = 1; i < n; i++) {
+    if (mode === 0) {
+      if (y[i] < y[iMin]) iMin = i; if (y[i] > y[iMax]) iMax = i;
+      if (y[i] - y[iMin] >= h) { ext.push({ i: iMin, max: false }); mode = 1; c = i; }
+      else if (y[iMax] - y[i] >= h) { ext.push({ i: iMax, max: true }); mode = -1; c = i; }
+    } else if (mode === 1) { if (y[i] > y[c]) c = i; else if (y[c] - y[i] >= h) { ext.push({ i: c, max: true }); mode = -1; c = i; } }
+    else { if (y[i] < y[c]) c = i; else if (y[i] - y[c] >= h) { ext.push({ i: c, max: false }); mode = 1; c = i; } }
+  }
+  if (final && mode === 1) ext.push({ i: c, max: true });
+  const reps = [];
+  for (let k = 1; k < ext.length; k++) {
+    if (ext[k - 1].max || !ext[k].max) continue;
+    const iA = ext[k - 1].i, iB = ext[k].i, D = y[iB] - y[iA];
+    let a = iA, b = iB;
+    // treu les pauses a baix i a dalt: la concèntrica comença i acaba quan la velocitat creua VMIN
+    while (a < b - 1 && v[a + 1] <= VMIN) a++;
+    while (b > a + 1 && v[b - 1] <= VMIN) b--;
+    // instant exacte del creuament (interpolació lineal entre fotogrames)
+    const creua = (i, j) => v[j] === v[i] ? t[i] : t[i] + (VMIN - v[i]) / (v[j] - v[i]) * (t[j] - t[i]);
+    const ta = v[a] < VMIN && v[a + 1] > VMIN ? creua(a, a + 1) : t[a];
+    const tb = v[b] < VMIN && v[b - 1] > VMIN ? creua(b - 1, b) : t[b];
+    const tc = tb - ta; if (tc <= 0) continue;
+    let vp = 0;
+    for (let i = a; i <= b; i++) if (v[i] > vp) vp = v[i];
+    const W = massa * G * D;
+    reps.push({ t0: ta, t1: tb, D, tc, vm: D / tc, vp, W, Pm: W / tc, Pp: massa * G * vp });
+  }
+  return reps;
+}
+
+/* ---------- Pantalla en directe ---------- */
+function paramsB() { return { massa: num($('#bCarrega').value), h: num($('#bMin').value) / 100, dur: num($('#bDur').value) }; }
+function uiViu() {
+  const k = B.trk, q = B.cal ? k.q : 0;
+  $('#bQ').style.width = (q * 100).toFixed(0) + '%';
+  $('#bQ').style.background = q > 0.6 ? C.d10 : q > 0.4 ? C.d15 : C.d25;
+  if (B.ts.length > 5) $('#bFps').textContent = f2((B.ts.length - 1) / (B.ts.at(-1) - B.ts[0]), 0) + ' fps';
+  if (B.cal) estat(k.perdut > 3 ? 'Disc perdut: torna la barra a lloc o recalibra' : B.bloc && B.bloc.estat === 'rec' ? 'Gravant el bloc' : 'Seguint el disc');
+  const { massa, h } = paramsB();
+  const reps = B.cal && h > 0 ? detectaReps(B.viu, h, massa > 0 ? massa : NaN, false) : [];
+  $('#kReps').textContent = reps.length;
+  const u = reps.at(-1);
+  $('#kP').textContent = u && massa > 0 ? f2(u.Pm, 0) : '—';
+  $('#kV').textContent = u ? f2(u.vm) : '—';
+  $('#kD').textContent = u ? f2(u.D * 100, 1) : '—';
+  const tf = B.viu.length ? B.viu.at(-1).t : 0, fin = B.viu.filter(m => m.t > tf - 8);
+  grafic($('#cvPos'), { xl: 'Temps (s)', yl: 'Altura (cm)', series: [{ pts: fin.map(m => [m.t - tf, m.y * 100]), col: C.goma, line: 1, noPts: 1 }], bands: reps.map(r => [r.t0 - tf, r.t1 - tf]), xr: [-8, 0], buit: B.cal ? 'Esperant moviment' : 'Calibra el disc per començar' });
+}
+function dibuixaOv() {
+  og.clearRect(0, 0, ov.width, ov.height);
+  const cerc = (x, y, r, col) => { og.strokeStyle = col; og.lineWidth = 3; og.beginPath(); og.arc(x, y, r, 0, 7); og.stroke(); og.beginPath(); og.moveTo(x - 7, y); og.lineTo(x + 7, y); og.moveTo(x, y - 7); og.lineTo(x, y + 7); og.stroke(); };
+  if (B.calMode && B.cand) cerc(B.cand.cx, B.cand.cy, B.cand.r, C.d15);
+  if (B.calMode && !B.cand && PH) { og.fillStyle = 'rgba(28,31,34,.7)'; og.fillRect(0, 0, PW, 34); og.fillStyle = '#fff'; og.font = `700 17px ${FONT}`; og.fillText('Toca el centre del disc', 12, 23); }
+  if (B.cal && !B.calMode) {
+    const k = B.trk, col = k.perdut > 3 ? C.d25 : k.q > 0.6 ? '#3FCB7A' : C.d15;
+    og.strokeStyle = 'rgba(233,174,20,.85)'; og.lineWidth = 2; og.beginPath(); // trajectòria recent
+    B.viu.slice(-90).forEach((m, i) => { const y = B.cal.y0 - m.y / B.cal.mpp; i ? og.lineTo(k.x, y) : og.moveTo(k.x, y); }); og.stroke();
+    cerc(k.x, k.y, B.cal.r, col);
+  }
+}
+
+/* ---------- Bloc de N segons ---------- */
+function beep(f = 880, d = 0.15) {
+  try { B.audio = B.audio || new (window.AudioContext || window.webkitAudioContext)(); const o = B.audio.createOscillator(), g = B.audio.createGain(); o.frequency.value = f; o.connect(g); g.connect(B.audio.destination); g.gain.value = 0.15; o.start(); o.stop(B.audio.currentTime + d); } catch (e) { /* sense so */ }
+}
+const compte = t => { $('#bCount').innerHTML = t ? `<span>${t}</span>` : ''; };
+function iniciaBloc() {
+  const { massa, h, dur } = paramsB();
+  if (!B.cal) return msgB('Calibra primer el disc.', 'warn');
+  if (!(massa > 0)) { $('#bCarrega').focus(); return msgB('Escriu la càrrega de la barra, en kg (apartat 1).', 'err'); }
+  if (!(dur > 0 && dur <= 60)) return msgB('La durada del bloc ha d\'estar entre 1 i 60 s.', 'err');
+  if (!(h > 0)) return msgB('L\'amplitud mínima d\'una repetició ha de ser positiva, en cm.', 'err');
+  B.bloc = { estat: 'pre', dur, massa, h, pct: $('#bPct').value, mostres: [], t0: null, frames: 0 };
+  $('#bResum').hidden = true; botonsB(); msgB('');
+  if (B.src === 'file') { B.bloc.estat = 'rec'; vid.play(); return; }
+  let n = 3; compte(n); beep(660); navigator.vibrate?.(60);
+  const iv = setInterval(() => {
+    if (!B.bloc) return clearInterval(iv);
+    n--;
+    if (n > 0) { compte(n); beep(660); navigator.vibrate?.(60); }
+    else { clearInterval(iv); compte('Ja!'); beep(1100, 0.3); navigator.vibrate?.(200); B.bloc.estat = 'rec'; setTimeout(() => { if ($('#bCount').textContent === 'Ja!') compte(''); }, 800); }
+  }, 1000);
+}
+function acabaBloc() {
+  const bl = B.bloc; bl.estat = 'fet'; beep(440, 0.4); navigator.vibrate?.([80, 60, 80]);
+  if (B.src === 'file') vid.pause();
+  const totes = detectaReps(bl.mostres, bl.h, bl.massa, true);
+  const maxD = Math.max(0, ...totes.map(r => r.D));
+  const reps = totes.filter(r => r.D >= 0.6 * maxD);          // fora les repeticions parcials
+  const n = reps.length, mitj = k => n ? reps.reduce((s, r) => s + r[k], 0) / n : NaN, Dm = mitj('D');
+  B.resum = {
+    id: uid(), data: new Date().toISOString(), pct: bl.pct === '' ? null : num(bl.pct), carrega: bl.massa, dur: bl.dur, n, desc: totes.length - n, Dm,
+    Pbloc: n * bl.massa * G * Dm / bl.dur, Vmbloc: n * Dm * 2 / bl.dur, PmReps: mitj('Pm'), VmReps: mitj('vm'), PpReps: mitj('Pp'),
+    seg: bl.frames ? bl.mostres.length / bl.frames * 100 : NaN,
+    reps: reps.map(r => ({ D: r.D, tc: r.tc, vm: r.vm, vp: r.vp, W: r.W, Pm: r.Pm, Pp: r.Pp })),
+    serie: bl.mostres.map(m => [+(m.t - bl.t0).toFixed(3), +m.y.toFixed(4)]), bandes: reps.map(r => [r.t0 - bl.t0, r.t1 - bl.t0])
+  };
+  mostraResum(B.resum); botonsB();
+  $('#bResum').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
+function taulaReps(b) {
+  return `<table><thead><tr><th>Rep</th><th>D (cm)</th><th>Pujada (s)</th><th>Vm (m/s)</th><th>Vpic (m/s)</th><th>W (J)</th><th>P mitjana (W)</th><th>P pic (W)</th></tr></thead><tbody>${
+    b.reps.map((r, i) => `<tr><td>${i + 1}</td><td>${f2(r.D * 100, 1)}</td><td>${f2(r.tc)}</td><td>${f2(r.vm)}</td><td>${f2(r.vp)}</td><td>${f2(r.W)}</td><td>${f2(r.Pm)}</td><td>${f2(r.Pp)}</td></tr>`).join('')}
+    <tr class="tot"><td>Mitjana</td><td>${f2(b.Dm * 100, 1)}</td><td>${f2(b.reps.reduce((s, r) => s + r.tc, 0) / (b.n || 1))}</td><td>${f2(b.VmReps)}</td><td></td><td></td><td>${f2(b.PmReps)}</td><td>${f2(b.PpReps)}</td></tr></tbody></table>`;
+}
+function mostraResum(b) {
+  $('#bResum').hidden = false;
+  $('#bResumCos').innerHTML = (b.n ? '' : msg('No s\'ha detectat cap repetició completa. Revisa la calibració, l\'amplitud mínima i que el disc no es perdi.', 'err')) +
+    (b.seg < 85 ? msg(`Només s'ha seguit el disc en el ${f2(b.seg, 0)} % dels fotogrames: els resultats poden ser poc fiables.`, 'warn') : '') +
+    `<div class="lectures">${lect('Potència del bloc', f2(b.Pbloc), 'W, comparable amb l\'Excel', 1)}${lect('Repeticions', b.n, b.desc ? `${b.desc} parcials descartades` : 'completes')}${lect('Vm del bloc', f2(b.Vmbloc), 'm/s, reps × D × 2 / durada')}${lect('Mitjana de les reps', f2(b.PmReps), 'W, només la pujada')}</div>
+    <p class="nota">Càrrega ${f2(b.carrega)} kg, bloc de ${f2(b.dur, 1)} s, disc seguit en el ${f2(b.seg, 0)} % dels fotogrames. Potència del bloc = reps × càrrega × 9,8 × D mitjana / durada. P pic = càrrega × 9,8 × Vpic (sense el terme d'acceleració, com l'Excel).</p>
+    <div class="taula">${taulaReps(b)}</div>`;
+  grafic($('#cvBloc'), { xl: 'Temps des de l\'inici del bloc (s)', yl: 'Altura (cm)', series: [{ pts: b.serie.map(([t, y]) => [t, y * 100]), col: C.goma, line: 1, noPts: 1 }], bands: b.bandes, xr: [0, b.dur] });
+  $('#bDesPct').innerHTML = opcionsPct(b.pct);
+}
+function opcionsPct(sel) {
+  const a = resA(cur().ss);
+  const pcts = a && a.pts ? a.pts.map(p => p.pct) : [30, 50, 70, 90];
+  return `<option value="">Sense %1RM</option>` + pcts.map(p => `<option value="${p}"${sel != null && +sel === p ? ' selected' : ''}>${f2(p, 0)} %${a && a.pts ? ` (${f2(p / 100 * a.rm, 1)} kg)` : ''}</option>`).join('');
+}
+$('#bDesa').onclick = () => {
+  const { ss } = cur(); if (!ss) return toast('No hi ha cap sessió oberta. Crea-la a «Subjectes».');
+  if (!B.resum) return;
+  const b = { ...B.resum, pct: $('#bDesPct').value === '' ? null : num($('#bDesPct').value) };
+  delete b.serie; delete b.bandes;              // no cal desar la sèrie sencera
+  ss.B.push(b); desa(); B.resum = null; $('#bResum').hidden = true; renderDesats(); toast('Bloc desat a la sessió');
+};
+$('#bDescarta').onclick = () => { B.resum = null; $('#bResum').hidden = true; toast('Bloc descartat'); };
+function renderDesats() {
+  const { ss } = cur();
+  $('#bDesats').innerHTML = ss && ss.B.length ? `<table><thead><tr><th>%1RM</th><th>Hora</th><th>Càrrega (kg)</th><th>Reps</th><th>D (cm)</th><th>Vm (m/s)</th><th>P bloc (W)</th><th>Mitjana reps (W)</th><th></th></tr></thead><tbody>${
+    ss.B.map(b => `<tr><td>${b.pct == null ? 'Sense' : disc(b.pct) + f2(b.pct, 0) + ' %'}</td><td>${new Date(b.data).toLocaleTimeString('ca-ES', { hour: '2-digit', minute: '2-digit' })}</td><td>${f2(b.carrega)}</td><td>${b.n}</td><td>${f2(b.Dm * 100, 1)}</td><td>${f2(b.Vmbloc)}</td><td><b>${f2(b.Pbloc)}</b></td><td>${f2(b.PmReps)}</td><td><button class="btn ico risc" data-bdel="${b.id}" aria-label="Eliminar el bloc">${ICO_X}</button></td></tr>`).join('')}</tbody></table>` : '<p class="nota">Encara no hi ha cap bloc desat. Grava\'n un i desa\'l amb el seu %1RM.</p>';
+  $$('[data-bdel]').forEach(x => x.onclick = () => { if (!confirm('Eliminar aquest bloc?')) return; ss.B = ss.B.filter(b => b.id !== x.dataset.bdel); desa(); renderDesats(); toast('Bloc eliminat'); });
+}
+function renderB() {
+  const sel = $('#bPct').value;
+  $('#bPct').innerHTML = opcionsPct(sel === '' ? null : sel);
+  botonsB(); renderDesats(); if (B.running) uiViu(); else grafic($('#cvPos'), { buit: 'Obre la càmera o un vídeo per veure la trajectòria' });
+}
+$('#bPct').onchange = () => { const a = resA(cur().ss); const p = num($('#bPct').value); if (a && p > 0) $('#bCarrega').value = (p / 100 * a.rm).toFixed(2).replace('.', ','); };
+$('#bDur').oninput = botonsB;
+$('#bCam').onclick = () => { beep(1, 0.01); obreCamera(); };     // el so s'ha d'activar amb un toc (iOS)
+$('#bGira').onclick = () => { B.cara = B.cara === 'environment' ? 'user' : 'environment'; obreCamera(); };
+$('#bFile').onchange = e => { const f = e.target.files[0]; if (f) obreVideo(f); e.target.value = ''; };
+$('#bStop').onclick = () => { aturaFont(); msgB(''); };
+$('#bBloc').onclick = iniciaBloc;
+$('#bReset').onclick = () => { B.viu = []; uiViu(); };
+$('#bPlay').onclick = () => { vid.paused ? vid.play() : vid.pause(); };
+$('#bRate').onchange = () => { vid.playbackRate = num($('#bRate').value) || 0.5; };
+vid.addEventListener('seeked', () => { if (B.running && vid.paused) { agafa(); dibuixaOv(); } });
+
+/* =====================================================================
+   VALIDACIÓ
+   ===================================================================== */
+const classe = d => { const a = Math.abs(d); return a < 5 ? 'v-ok' : a <= 10 ? 'v-mig' : 'v-mal'; };
+function dadesV() {
+  const { s, ss } = cur(); const a = resA(ss);
+  if (!ss || !a || !a.pts) return { s, ss, a, files: [], perfB: null, ptsB: [] };
+  const ultim = p => ss.B.filter(b => b.pct != null && Math.abs(b.pct - p) < 1e-9 && b.n > 0).at(-1) || null;
+  const files = a.pts.map(p => { const b = ultim(p.pct); return { p, b, dif: b ? b.Pbloc - p.P : NaN, difPct: b ? (b.Pbloc - p.P) / p.P * 100 : NaN }; });
+  const ptsB = files.filter(f => f.b).map(f => ({ pct: f.p.pct, carrega: f.b.carrega, vm: f.b.Vmbloc, P: f.b.Pbloc }));
+  return { s, ss, a, files, ptsB, perfB: calcPerfil(ptsB, a.rm, null) };
+}
+function htmlTaulaV(files) {
+  return `<table><thead><tr><th>%1RM</th><th>P test (W)</th><th>P càmera (W)</th><th>Diferència (W)</th><th>Diferència (%)</th><th>Reps test</th><th>Reps càmera</th><th>Càrrega test (kg)</th><th>Càrrega càmera (kg)</th><th>D càmera (cm)</th><th>Mitjana reps (W)</th></tr></thead><tbody>${
+    files.map(({ p, b, dif, difPct }) => `<tr><td>${disc(p.pct)}${f2(p.pct, 0)} %</td><td>${f2(p.P)}</td>${b ? `<td><b>${f2(b.Pbloc)}</b></td><td class="${classe(difPct)}">${f2(dif)}</td><td class="${classe(difPct)}"><b>${f2(difPct, 1)}</b></td><td>${f2(p.reps, p.reps % 1 ? 1 : 0)}</td><td>${b.n}</td><td>${f2(p.carrega)}</td><td>${f2(b.carrega)}</td><td>${f2(b.Dm * 100, 1)}</td><td>${f2(b.PmReps)}</td>` : `<td colspan="9" class="nota" style="text-align:left">Sense bloc de càmera desat amb aquest %1RM</td>`}</tr>`).join('')}</tbody></table>`;
+}
+function renderV() {
+  const { ss, a, files, ptsB, perfB } = dadesV();
+  const buit = t => { $('#vMsg').innerHTML = msg(t, 'warn'); $('#vTaula').innerHTML = $('#vPerfil').innerHTML = $('#vResum').innerHTML = ''; grafic($('#cvVPV'), {}); grafic($('#cvVLV'), {}); };
+  if (!ss) return buit('No hi ha cap sessió oberta. Tria\'n una a «Subjectes».');
+  if (!a || !a.pts) return buit('Completa primer el perfil d\'aquesta sessió (1RM i test de potència).');
+  $('#vMsg').innerHTML = ptsB.length ? '' : msg('Encara no hi ha blocs de càmera desats amb un %1RM. Grava\'ls a «Càmera» i desa\'ls amb el %1RM que toca.', 'info');
+  const amb = files.filter(f => f.b), mitjErr = amb.length ? amb.reduce((s, f) => s + Math.abs(f.difPct), 0) / amb.length : NaN;
+  $('#vResum').innerHTML = amb.length ? `<div class="lectures">${lect('Diferència mitjana', f2(mitjErr, 1), `%, en ${amb.length} de ${files.length} càrregues`, 1)}${lect('Dins del 5 %', amb.filter(f => Math.abs(f.difPct) < 5).length, `de ${amb.length} càrregues comparades`)}</div>` : '';
+  $('#vTaula').innerHTML = htmlTaulaV(files);
+  $('#vPerfil').innerHTML = perfB ? `<div class="taula"><table><thead><tr><th></th><th>Pmàx (W)</th><th>V a Pmàx (m/s)</th><th>Càrrega a Pmàx (kg)</th><th>%1RM</th><th>R² P–V</th></tr></thead><tbody>
+      <tr><td><i class="disc" style="--c:${C.d20}"></i>Test (Excel)</td><td>${f2(a.perf.auto.P)}</td><td>${f2(a.perf.auto.v)}</td><td>${f2(a.perf.auto.L)}</td><td>${f2(a.perf.auto.pct, 1)}</td><td>${f2(a.perf.q.r2, 4)}</td></tr>
+      <tr><td><i class="disc" style="--c:${C.d25}"></i>Càmera</td><td>${f2(perfB.auto.P)}</td><td>${f2(perfB.auto.v)}</td><td>${f2(perfB.auto.L)}</td><td>${f2(perfB.auto.pct, 1)}</td><td>${f2(perfB.q.r2, 4)}</td></tr></tbody></table></div>`
+    : msg(`Per fer el perfil amb la càmera calen blocs desats d'almenys 3 %1RM diferents (ara n'hi ha ${ptsB.length}).`, 'info');
+  dibuixaV(a, ptsB, perfB, $('#cvVPV'), $('#cvVLV'));
+}
+function dibuixaV(a, ptsB, perfB, cvPV, cvLV, W, H) {
+  const qa = a.perf && a.perf.q, la = a.perf && a.perf.lin;
+  const sPV = [{ pts: a.pts.map(p => [p.vm, p.P]), col: C.d20, fn: qa && (v => qa.a * v * v + qa.b * v + qa.c), lab: 'Test (Excel)' }];
+  const sLV = [{ pts: a.pts.map(p => [p.vm, p.carrega]), col: C.d20, fn: la && (v => la.m * v + la.k), lab: 'Test (Excel)' }];
+  const mPV = a.perf ? [{ x: a.perf.auto.v, y: a.perf.auto.P, col: C.d20 }] : [];
+  if (ptsB.length) {
+    const qb = perfB && perfB.q, lb = perfB && perfB.lin;
+    sPV.push({ pts: ptsB.map(p => [p.vm, p.P]), col: C.d25, fn: qb && (v => qb.a * v * v + qb.b * v + qb.c), dash: 1, lab: 'Càmera' });
+    sLV.push({ pts: ptsB.map(p => [p.vm, p.carrega]), col: C.d25, fn: lb && (v => lb.m * v + lb.k), dash: 1, lab: 'Càmera' });
+    if (perfB) mPV.push({ x: perfB.auto.v, y: perfB.auto.P, col: C.d25 });
+  }
+  grafic(cvPV, { xl: 'Velocitat mitjana (m/s)', yl: 'Potència (W)', series: sPV, marks: mPV }, W, H);
+  grafic(cvLV, { xl: 'Velocitat mitjana (m/s)', yl: 'Càrrega (kg)', series: sLV }, W, H);
+}
+
+/* ---------- Informe imprimible ---------- */
+$('#vInf').onclick = () => {
+  const { s, ss, a, files, ptsB, perfB } = dadesV();
+  if (!ss || !a) return toast('Completa primer el perfil de la sessió.');
+  const img = f => { const c = document.createElement('canvas'); f(c); return `<img src="${c.toDataURL('image/png')}" alt="">`; };
+  let h = `<div class="rcap"><svg><use href="#logo"/></svg><h1>Vatímetre: informe de potència</h1></div>
+    <p><b>Subjecte:</b> ${esc(s.nom)}${s.pes ? `, ${esc(s.pes)} kg` : ''}${s.edat ? `, ${esc(s.edat)} anys` : ''}. <b>Sessió:</b> ${dataCat(ss.data)}. <b>Exercici:</b> ${esc(ss.exercici)}.${ss.obs ? `<br><b>Observacions:</b> ${esc(ss.obs)}` : ''}</p>
+    <h2>1. Estimació del 1RM (${f2(num(ss.A.P))} kg × ${f2(num(ss.A.r), 0)} reps)</h2>
+    <table><tr>${a.est.map(e => `<th>${e.nom}</th>`).join('')}<th>1RM</th></tr><tr>${a.est.map(e => `<td>${f2(e.v)}</td>`).join('')}<td><b>${f2(a.rm)}</b></td></tr></table>`;
+  if (a.pts) {
+    h += `<h2>2. Test de potència (D = ${f2(num(ss.A.D))} m, bloc de ${f2(num(ss.A.dur), 1)} s)</h2>
+      <table><tr><th>%1RM</th><th>Reps</th><th>Càrrega (kg)</th><th>Vm (m/s)</th><th>W (J)</th><th>Wtotal (J)</th><th>P (W)</th></tr>${a.pts.map(p => `<tr><td>${disc(p.pct)}${f2(p.pct, 0)} %</td><td>${f2(p.reps, 1)}</td><td>${f2(p.carrega)}</td><td>${f2(p.vm)}</td><td>${f2(p.W)}</td><td>${f2(p.Wt)}</td><td>${f2(p.P)}</td></tr>`).join('')}</table>`;
+    if (a.perf) {
+      const o = a.perf.auto;
+      h += `<h2>3. Perfil força-velocitat-potència</h2><p>Potència màxima de <b>${f2(o.P)} W</b> a <b>${f2(o.v)} m/s</b>, amb <b>${f2(o.L)} kg</b> (${f2(o.pct, 1)} % del 1RM). R² de la recta: ${f2(a.perf.lin.r2, 4)}. R² de la paràbola: ${f2(a.perf.q.r2, 4)}.</p>`;
+      h += img(c => dibuixaPerfilA(a, document.createElement('canvas'), c, 520, 280)) + img(c => dibuixaPerfilA(a, c, document.createElement('canvas'), 520, 280));
+    }
+    h += `<h2>4. Validació: test contra càmera</h2>${htmlTaulaV(files)}`;
+    if (perfB) h += `<p>Perfil amb la càmera: potència màxima de <b>${f2(perfB.auto.P)} W</b> a ${f2(perfB.auto.v)} m/s, amb ${f2(perfB.auto.L)} kg.</p>`;
+    if (ptsB.length) h += img(c => dibuixaV(a, ptsB, perfB, c, document.createElement('canvas'), 520, 280));
+    ss.B.filter(b => b.n).forEach(b => { h += `<h2>Bloc de càmera${b.pct != null ? `, ${f2(b.pct, 0)} % del 1RM` : ''}: ${f2(b.carrega)} kg, potència del bloc ${f2(b.Pbloc)} W</h2>${taulaReps(b)}`; });
+  }
+  h += `<p class="nota">Generat amb Vatímetre el ${new Date().toLocaleString('ca-ES')}.</p>`;
+  $('#report').innerHTML = h;
+  setTimeout(() => window.print(), 100);
+};
+
+/* =====================================================================
+   INICI
+   ===================================================================== */
+S = llegeixDesat();
+if (!S) { const s0 = nouSubjecte('Subjecte 1'); S = { subjects: [s0], cur: { s: s0.id, ss: s0.sessions[0].id } }; }
+desa();
+render();
+// Funciona sense connexió un cop oberta (només en https)
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+document.fonts && document.fonts.ready.then(() => render()); // redibuixa els gràfics amb la tipografia definitiva
+</script>
+</body>
+</html>
